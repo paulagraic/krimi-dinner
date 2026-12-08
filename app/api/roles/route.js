@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const [players, phase] = await Promise.all([listPlayers(), getPhase()]);
-  const joined = new Set(players.map((p) => p.name.toLowerCase()));
+  const joined = new Set(players.filter((p) => p.joined).map((p) => p.name.toLowerCase()));
   return NextResponse.json({
     title: TITLE, subtitle: SUBTITLE, teaser: TEASER, phase, host: HOST,
     guests: PLAYERS.map((name) => ({ name, joined: joined.has(name.toLowerCase()) })),
