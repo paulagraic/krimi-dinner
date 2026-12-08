@@ -1,0 +1,332 @@
+"use client";
+import { use, useCallback, useEffect, useRef, useState } from "react";
+
+function List({ items }) {
+  if (!items?.length) return null;
+  return (
+    <ul className="clean">
+      {items.map((t, i) => (
+        <li key={i}>{t}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Paras({ items, className }) {
+  return (
+    <div className={className}>
+      {items.map((t, i) => (
+        <p key={i}>{t}</p>
+      ))}
+    </div>
+  );
+}
+
+function RoundBlock({ r }) {
+  return (
+    <div className="card">
+      <div className="kicker">{r.title}</div>
+      {r.know?.length > 0 && (
+        <>
+          <p className="section-label know">Das weißt du</p>
+          <List items={r.know} />
+        </>
+      )}
+      {r.reveal?.length > 0 && (
+        <>
+          <p className="section-label reveal">Das gibst du in dieser Runde preis</p>
+          <List items={r.reveal} />
+        </>
+      )}
+      {r.ask?.length > 0 && (
+        <>
+          <p className="section-label ask">Frag die anderen</p>
+          <List items={r.ask} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function EvidenceBlock({ group }) {
+  return (
+    <>
+      <p className="kicker" style={{ marginTop: 20 }}>{group.title}</p>
+      {group.items.map((e, i) => (
+        <div key={i} className={`card ${e.highlight ? "highlight" : ""}`}>
+          <h3>🔎 {e.title}</h3>
+          <Paras items={e.text} className={e.highlight ? "letter" : ""} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+export default function Dossier({ params }) {
+  const { token } = use(params);
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [tab, setTab] = useState("runde");
+  const [toast, setToast] = useState("");
+  const [voting, setVoting] = useState(false);
+  const lastPhase = useRef(null);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/me?t=${encodeURIComponent(token)}`, { cache: "no-store" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      setErr("");
+      if (lastPhase.current !== null && j.phase > lastPhase.current) {
+        setToast(`Neu freigeschaltet: ${j.phases[j.phase].title}`);
+        setTab("runde");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+        setTimeout(() => setToast(""), 5000);
+      }
+      lastPhase.current = j.phase;
+      setD(j);
+    } catch (e) {
+      setErr(e.message || "Verbindung fehlgeschlagen");
+    }
+  }, [token]);
+
+  useEffect(() => {
+    try { localStorage.setItem("krimi-token", token); } catch {}
+    load();
+    const id = setInterval(load, 6000);
+    const vis = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", vis);
+    return () => (clearInterval(id), document.removeEventListener("visibilitychange", vis));
+  }, [load, token]);
+
+  async function castVote(roleId) {
+    setVoting(true);
+    const r = await fetch("/api/vote", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, roleId }),
+    });
+    const j = await r.json();
+    if (!r.ok) setErr(j.error);
+    await load();
+    setVoting(false);
+  }
+
+  if (!d) {
+    return (
+      <div className="card center">
+        {err ? (
+          <>
+            <p className="error">{err}</p>
+            <a href="/" className="btn">Zur Startseite</a>
+          </>
+        ) : (
+          <p className="muted">Dossier wird geöffnet…</p>
+        )}
+      </div>
+    );
+  }
+
+  const { role, phase, phases } = d;
+  const current = role.rounds?.find((r) => r.phase === phase);
+  const hasEvidence = d.evidence.length > 0;
+
+  const tabs =
+    phase === 0
+      ? []
+      : [
+          ["runde", phase >= 5 ? "Auflösung" : phase === 4 ? "Abstimmung" : "Aktuelle Runde"],
+          ["geheimnis", "Meine Rolle"],
+          ...(hasEvidence ? [["beweise", "Beweise"]] : []),
+          ["fall", "Der Fall"],
+        ];
+
+  return (
+    <>
+      <div style={{ paddingTop: 8 }}>
+        <div className="kicker">Dossier · gespielt von {d.player.name}</div>
+        <h1 style={{ fontSize: "clamp(2rem, 8vw, 2.8rem)", marginTop: 6 }}>{role.name}</h1>
+        <p className="muted" style={{ marginTop: -4 }}>
+          {role.age} Jahre · {role.teaser}
+        </p>
+        <div className="phasebar">
+          {phases.map((p) => (
+            <div key={p.id} className={p.id <= phase ? "on" : ""} title={p.short} />
+          ))}
+        </div>
+        <p className="small muted">Stand: <strong style={{ color: "var(--gold2)" }}>{phases[phase].title}</strong></p>
+      </div>
+
+      {err && <div className="error">{err}</div>}
+
+      {phase === 0 && (
+        <>
+          <div className="card">
+            <Paras items={d.teaser} />
+          </div>
+          <div className="card gold">
+            <h2>Das wissen alle über dich</h2>
+            <Paras items={role.publicInfo} />
+          </div>
+          <div className="card">
+            <h2>🎄 Dein Kostüm</h2>
+            <p>{role.costume}</p>
+            <p className="muted small">Für alle gilt: roter (gern hässlicher) Weihnachtspulli – am besten mit Rentier.</p>
+          </div>
+          <div className="card">
+            <h3>Wie es weitergeht</h3>
+            <p className="muted">
+              Deine Geheimnisse und alles, was du über die Mordnacht weißt, werden am Abend freigeschaltet. Lass diese Seite einfach offen oder öffne sie am Abend wieder – sie aktualisiert sich von selbst.
+            </p>
+          </div>
+        </>
+      )}
+
+      {phase > 0 && (
+        <div className="tabs" role="tablist">
+          {tabs.map(([id, label]) => (
+            <button key={id} role="tab" className={`tab ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {phase > 0 && tab === "runde" && (
+        <>
+          {phase <= 3 && current && (
+            <>
+              {role.killer && phase === 1 && (
+                <div className="card red">
+                  <h2 style={{ color: "var(--red2)" }}>🔪 Du bist die Mörderin.</h2>
+                  <p>Lies dein Geheimnis unter „Meine Rolle“ besonders gründlich. Du darfst den ganzen Abend lügen.</p>
+                </div>
+              )}
+              {phase === 1 && (
+                <div className="card gold">
+                  <h3>Zum Start: Stell dich vor</h3>
+                  <Paras items={role.publicInfo} />
+                </div>
+              )}
+              <RoundBlock r={current} />
+              {d.evidence.find((g) => g.phase === phase) && (
+                <EvidenceBlock group={{ ...d.evidence.find((g) => g.phase === phase), title: "Neue Beweise in dieser Runde" }} />
+              )}
+            </>
+          )}
+
+          {phase === 4 && (
+            <div className="card gold">
+              <h2>Wer hat Leopold Engelhardt getötet?</h2>
+              <p className="muted">Stimm geheim ab. Du kannst deine Stimme ändern, bis der Host die Auflösung startet.</p>
+              {role.finale && <List items={role.finale} />}
+              <div className="roles" style={{ marginTop: 14 }}>
+                {(d.cast ?? []).map((c) => (
+                  <button key={c.id} disabled={voting} className={`role-opt ${d.myVote === c.id ? "sel" : ""}`} onClick={() => castVote(c.id)}>
+                    <strong>{c.name}</strong>
+                    <span className="meta">gespielt von {c.playedBy}</span>
+                  </button>
+                ))}
+              </div>
+              {d.myVote && <p className="center">✓ Deine Stimme ist gespeichert.</p>}
+            </div>
+          )}
+
+          {phase >= 5 && d.solution && (
+            <>
+              <div className="card red">
+                <div className="kicker" style={{ color: "var(--red2)" }}>Die Auflösung</div>
+                <h2 style={{ color: "var(--text)" }}>{d.solution.headline}</h2>
+                <Paras items={d.solution.story} className="letter" />
+              </div>
+              {d.tally && (
+                <div className="card">
+                  <h3>So habt ihr abgestimmt</h3>
+                  {(d.cast ?? [])
+                    .map((c) => ({ ...c, n: d.tally[c.id] || 0 }))
+                    .sort((a, b) => b.n - a.n)
+                    .map((c) => (
+                      <div key={c.id} style={{ margin: "8px 0" }}>
+                        <div className="row" style={{ justifyContent: "space-between" }}>
+                          <span>{c.name} {c.id === d.solution.killer ? "🔪" : ""}</span>
+                          <span className="muted">{c.n}</span>
+                        </div>
+                        <div className="bar" style={{ width: `${Math.max(2, (c.n / Math.max(1, ...Object.values(d.tally))) * 100)}%`, opacity: c.n ? 1 : 0.2 }} />
+                      </div>
+                    ))}
+                </div>
+              )}
+              <div className="card">
+                <h3>Die Beweiskette</h3>
+                <List items={d.solution.evidence} />
+              </div>
+              <div className="card">
+                <h3>Und die anderen Geheimnisse?</h3>
+                <List items={d.solution.herrings} />
+              </div>
+              <div className="card gold center">
+                <h2>{d.solution.confession}</h2>
+                {role.finale && <List items={role.finale} />}
+                <p className="muted">Frohe Weihnachten! 🎄</p>
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {phase > 0 && tab === "geheimnis" && (
+        <>
+          <div className={`card ${role.killer ? "red" : "gold"}`}>
+            <h2>Dein Geheimnis</h2>
+            <Paras items={role.secret} />
+          </div>
+          <div className="card">
+            <h3>Das wissen alle über dich</h3>
+            <Paras items={role.publicInfo} />
+            <p className="muted small"><strong>Kostüm:</strong> {role.costume}</p>
+          </div>
+          {role.rounds
+            .slice()
+            .reverse()
+            .map((r) => (
+              <RoundBlock key={r.phase} r={r} />
+            ))}
+        </>
+      )}
+
+      {phase > 0 && tab === "beweise" &&
+        d.evidence.slice().reverse().map((g) => <EvidenceBlock key={g.phase} group={g} />)}
+
+      {phase > 0 && tab === "fall" && (
+        <>
+          <div className="card">
+            <h2>Was geschah</h2>
+            <Paras items={d.prolog} />
+          </div>
+          {d.cast && (
+            <div className="card">
+              <h3>Wer sitzt am Tisch</h3>
+              <table className="cast">
+                <tbody>
+                  {d.cast.map((c) => (
+                    <tr key={c.id}>
+                      <td>{c.name}</td>
+                      <td className="muted">{c.playedBy}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="card">
+            <h3>Spielregeln</h3>
+            <List items={d.rules} />
+          </div>
+        </>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  );
+}

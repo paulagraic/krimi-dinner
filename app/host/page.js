@@ -1,0 +1,237 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import QRCode from "qrcode";
+
+const LS = "krimi-host-pin";
+
+export default function Host() {
+  const [pin, setPin] = useState("");
+  const [authed, setAuthed] = useState(false);
+  const [s, setS] = useState(null);
+  const [err, setErr] = useState("");
+  const [qr, setQr] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [copied, setCopied] = useState("");
+
+  const call = useCallback(
+    async (action = "state", extra = {}, p = pin) => {
+      const r = await fetch("/api/host", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pin: p, action, ...extra }),
+      });
+      const j = await r.json();
+      if (!r.ok) {
+        setErr(j.error);
+        if (r.status === 401) {
+          setAuthed(false);
+          try { localStorage.removeItem(LS); } catch {}
+        }
+        return;
+      }
+      setErr("");
+      setAuthed(true);
+      setS(j);
+    },
+    [pin]
+  );
+
+  useEffect(() => {
+    const o = window.location.origin;
+    setOrigin(o);
+    QRCode.toDataURL(o, { width: 560, margin: 1, color: { dark: "#0c1511", light: "#ffffff" } }).then(setQr);
+    try {
+      const saved = localStorage.getItem(LS);
+      if (saved) {
+        setPin(saved);
+        call("state", {}, saved);
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!authed) return;
+    const id = setInterval(() => call(), 5000);
+    return () => clearInterval(id);
+  }, [authed, call]);
+
+  function login(e) {
+    e.preventDefault();
+    try { localStorage.setItem(LS, pin); } catch {}
+    call("state");
+  }
+
+  function copy(text, key) {
+    navigator.clipboard?.writeText(text);
+    setCopied(key);
+    setTimeout(() => setCopied(""), 1500);
+  }
+
+  function goPhase(p) {
+    const label = s.phases[p].title;
+    if (p > s.phase && !confirm(`„${label}“ für alle freischalten?`)) return;
+    call("setPhase", { phase: p });
+  }
+
+  if (!authed) {
+    return (
+      <form className="card" onSubmit={login} style={{ marginTop: 60 }}>
+        <div className="kicker">Spielleitung</div>
+        <h2>Host-Bereich</h2>
+        <label htmlFor="pin">PIN</label>
+        <input id="pin" type="password" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
+        {err && <div className="error">{err}</div>}
+        <button className="btn block" style={{ marginTop: 14 }}>Öffnen</button>
+      </form>
+    );
+  }
+  if (!s) return null;
+
+  const next = Math.min(5, s.phase + 1);
+  const ingeTakenButHidden = s.count === 7 && s.players.some((p) => p.roleId === "inge");
+
+  return (
+    <div style={{ maxWidth: 1100 }}>
+      <div className="kicker">Spielleitung</div>
+      <h1 style={{ fontSize: "2.4rem" }}>Das letzte Türchen</h1>
+
+      {!s.hasDb && (
+        <div className="notice">
+          ⚠️ Keine Datenbank verbunden – Spielstand liegt nur im Arbeitsspeicher. Auf Vercel bitte Upstash Redis verbinden (siehe README).
+        </div>
+      )}
+      {s.usingDefaultPin && <div className="notice">⚠️ Es wird die Standard-PIN verwendet. Setz auf Vercel die Variable HOST_PIN.</div>}
+      {err && <div className="error">{err}</div>}
+
+      <div className="grid2">
+        <div className="card gold">
+          <h2>Spielphase</h2>
+          <p>
+            Aktuell: <strong>{s.phases[s.phase].title}</strong>
+          </p>
+          <div className="phasebar">
+            {s.phases.map((p) => (
+              <div key={p.id} className={p.id <= s.phase ? "on" : ""} />
+            ))}
+          </div>
+          {s.phase < 5 && (
+            <button className="btn block" style={{ marginTop: 12 }} onClick={() => goPhase(next)}>
+              Weiter: {s.phases[next].title} →
+            </button>
+          )}
+          <div className="row" style={{ marginTop: 10 }}>
+            {s.phases.map((p) => (
+              <button key={p.id} className={`btn sm ${p.id === s.phase ? "" : "ghost"}`} onClick={() => goPhase(p.id)}>
+                {p.id}: {p.short}
+              </button>
+            ))}
+          </div>
+          {s.phase === 4 && (
+            <p style={{ marginTop: 12 }}>
+              🗳️ {s.votesCast} von {s.players.length} haben abgestimmt.
+            </p>
+          )}
+          {s.tally && (
+            <div style={{ marginTop: 12 }}>
+              <h3>Abstimmung</h3>
+              {s.roles.map((r) => (
+                <div key={r.id} className="row" style={{ justifyContent: "space-between" }}>
+                  <span>{r.name}</span>
+                  <strong>{s.tally[r.id] || 0}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+          <details style={{ marginTop: 16 }}>
+            <summary className="muted small">Ablauf-Tipps</summary>
+            <ul className="clean small">
+              <li>0 · Einladung: Gäste sehen nur Rolle + Kostüm. Ideal, um den Link schon vorab zu verschicken.</li>
+              <li>1 · Vorspeise: Geheimnisse + erste Beweise. Vorstellungsrunde, dann Alibis.</li>
+              <li>2 · Hauptgang: Neue Erinnerungen und Funde – die Masken fallen.</li>
+              <li>3 · Dessert: Türchen 24 und das Diktiergerät. Lasst Felix den Brief auf den Tisch legen und jemanden laut vorlesen.</li>
+              <li>4 · Anklage: Alle stimmen geheim am Handy ab. Gern vorher eine Runde laut beschuldigen.</li>
+              <li>5 · Auflösung: Erscheint auf allen Handys – lest sie gemeinsam.</li>
+            </ul>
+          </details>
+        </div>
+
+        <div className="card center">
+          <h2>Zum Scannen</h2>
+          {qr && (
+            <div className="qr">
+              <img src={qr} alt="QR-Code zur Spielseite" />
+            </div>
+          )}
+          <p style={{ marginTop: 10, wordBreak: "break-all" }}>
+            <a href={origin}>{origin}</a>
+          </p>
+          <button className="btn sm ghost" onClick={() => copy(origin, "origin")}>
+            {copied === "origin" ? "Kopiert ✓" : "Link kopieren"}
+          </button>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <h2 style={{ margin: 0 }}>Besetzung</h2>
+          <div className="row">
+            <span className="muted small">Spielerzahl:</span>
+            {[7, 8].map((n) => (
+              <button key={n} className={`btn sm ${s.count === n ? "" : "ghost"}`} onClick={() => call("setCount", { count: n })}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="muted small">
+          Bei 7 Leuten fällt Tante Inge weg – ihre Hinweise tauchen dann automatisch als Beweismittel auf.
+        </p>
+        {ingeTakenButHidden && <div className="notice">Tante Inge ist noch vergeben, obwohl 7 Spieler eingestellt sind. Entferne die Person oder stell auf 8.</div>}
+        <table className="cast">
+          <tbody>
+            {s.roles.map((r) => (
+              <tr key={r.id}>
+                <td>
+                  {r.name}
+                  {r.optional && <span className="muted small"> (optional)</span>}
+                </td>
+                <td>
+                  {r.player ? (
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <span>{r.player.name}</span>
+                      <span className="row">
+                        <button className="btn sm ghost" onClick={() => copy(`${origin}/r/${r.player.token}`, r.id)}>
+                          {copied === r.id ? "Kopiert ✓" : "Link"}
+                        </button>
+                        <button
+                          className="btn sm danger"
+                          onClick={() => confirm(`${r.player.name} aus der Rolle ${r.name} entfernen?`) && call("remove", { token: r.player.token })}
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="muted">– noch frei –</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted small" style={{ marginTop: 10 }}>
+          „Link“ kopiert den persönlichen Dossier-Link – falls jemand seinen verliert. Wer die Täterin spielt, siehst du hier bewusst nicht.
+        </p>
+      </div>
+
+      <div className="card">
+        <h3>Neues Spiel</h3>
+        <p className="muted small">Löscht alle Spieler und Stimmen und setzt die Phase auf „Einladung“ zurück.</p>
+        <button className="btn danger" onClick={() => confirm("Wirklich alles zurücksetzen?") && call("reset")}>
+          Alles zurücksetzen
+        </button>
+      </div>
+    </div>
+  );
+}
