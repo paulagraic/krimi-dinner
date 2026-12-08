@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { ROLES, PHASES, activeRoleIds, publicRoleCard } from "@/lib/story";
 import {
-  checkPin, usingDefaultPin, getPhase, setPhase, getPlayerCount, setPlayerCount,
-  listPlayers, removePlayer, resetGame, getVotes, ringBell, getBell,
+  checkPin, usingDefaultPin, getPhase, setPhase, getPlayerCount,
+  listPlayers, unlockPlayer, resetGame, getVotes, ringBell, getBell,
 } from "@/lib/game";
 import { PLAYERS, HOST, BELL_PRESETS } from "@/lib/config";
 import { hasDb } from "@/lib/store";
@@ -20,11 +20,11 @@ async function state() {
   Object.values(votes).forEach((v) => (tally[v] = (tally[v] || 0) + 1));
   return {
     phase, count, phases: PHASES, roles,
-    players: players.sort((a, b) => a.joinedAt - b.joinedAt),
+    players,
     votesCast: Object.keys(votes).length,
     tally: phase >= 5 ? tally : null,
     hasDb, usingDefaultPin, bell, host: HOST, bellPresets: BELL_PRESETS,
-    missing: PLAYERS.filter((n) => !players.some((p) => p.name.toLowerCase() === n.toLowerCase())),
+    missing: players.filter((p) => !p.joined).map((p) => p.name),
   };
 }
 
@@ -33,8 +33,7 @@ export async function POST(req) {
   if (!checkPin(body.pin)) return NextResponse.json({ error: "Falsche PIN." }, { status: 401 });
   switch (body.action) {
     case "setPhase": await setPhase(body.phase); break;
-    case "setCount": await setPlayerCount(body.count); break;
-    case "remove": await removePlayer(body.token); break;
+    case "unlock": await unlockPlayer(body.token); break;
     case "reset": await resetGame(); break;
     case "bell": await ringBell(body.msg); break;
   }

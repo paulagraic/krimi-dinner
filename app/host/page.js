@@ -91,7 +91,6 @@ export default function Host() {
   if (!s) return null;
 
   const next = Math.min(5, s.phase + 1);
-  const ingeTakenButHidden = s.count === 7 && s.players.some((p) => p.roleId === "inge");
 
   return (
     <div style={{ maxWidth: 1100 }}>
@@ -206,7 +205,7 @@ export default function Host() {
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h2 style={{ margin: 0 }}>Besetzung</h2>
-          <div className="row">
+          <div className="row" style={{ display: "none" }}>
             <span className="muted small">Spielerzahl:</span>
             {[7, 8].map((n) => (
               <button key={n} className={`btn sm ${s.count === n ? "" : "ghost"}`} onClick={() => call("setCount", { count: n })}>
@@ -216,11 +215,10 @@ export default function Host() {
           </div>
         </div>
         <p className="muted small">
-          Bei 7 Leuten fällt Tante Inge weg – ihre Hinweise tauchen dann automatisch als Beweismittel auf.
+          Die Rollen sind zufällig, aber fest zugelost. Jeder Link zeigt immer dieselbe Rolle. Tante Inge spielt bei 7 Leuten nicht mit, ihre Hinweise kommen als Beweismittel.
         </p>
-        {ingeTakenButHidden && <div className="notice">Tante Inge ist noch vergeben, obwohl 7 Spieler eingestellt sind. Entferne die Person oder stell auf 8.</div>}
         {s.missing.length > 0 && (
-          <p className="small">⏳ Noch ohne Rolle: <strong>{s.missing.join(", ")}</strong></p>
+          <p className="small">⏳ Haben ihr Dossier noch nicht geöffnet: <strong>{s.missing.join(", ")}</strong></p>
         )}
         <table className="cast">
           <tbody>
@@ -233,14 +231,15 @@ export default function Host() {
                 <td>
                   {r.player ? (
                     <div className="row" style={{ justifyContent: "space-between" }}>
-                      <span>{r.player.name}</span>
+                      <span>{r.player.name} {r.player.joined ? "✓" : <span className="muted small">(noch nicht geöffnet)</span>}</span>
                       <span className="row">
                         <button className="btn sm ghost" onClick={() => copy(`${origin}/r/${r.player.token}`, r.id)}>
                           {copied === r.id ? "Kopiert ✓" : "Link"}
                         </button>
                         <button
                           className="btn sm danger"
-                          onClick={() => confirm(`${r.player.name} aus der Rolle ${r.name} entfernen?`) && call("remove", { token: r.player.token })}
+                          title="Namen auf der Startseite wieder freigeben"
+                          onClick={() => confirm(`Namen ${r.player.name} auf der Startseite wieder freigeben? (Rolle bleibt gleich.)`) && call("unlock", { token: r.player.token })}
                         >
                           ✕
                         </button>
@@ -255,15 +254,15 @@ export default function Host() {
           </tbody>
         </table>
         <p className="muted small" style={{ marginTop: 10 }}>
-          „Link“ kopiert den persönlichen Dossier-Link – falls jemand seinen verliert. Wer die Täterin spielt, siehst du hier bewusst nicht.
+          „Link“ kopiert den persönlichen Dossier-Link, falls jemand seinen verliert. ✕ gibt den Namen auf der Startseite wieder frei. Wer die Täterin spielt, siehst du hier bewusst nicht.
         </p>
       </div>
 
       <div className="card">
         <h3>Neues Spiel</h3>
-        <p className="muted small">Löscht alle Spieler und Stimmen und setzt die Phase auf „Einladung“ zurück.</p>
-        <button className="btn danger" onClick={() => confirm("Wirklich alles zurücksetzen?") && call("reset")}>
-          Alles zurücksetzen
+        <p className="muted small">Mischt die Rollen NEU, löscht alle Stimmen und setzt die Phase auf „Einladung“ zurück. Alte Links zeigen danach eine andere Rolle!</p>
+        <button className="btn danger" onClick={() => confirm("Wirklich neu mischen? Alle bekommen andere Rollen!") && call("reset")}>
+          Neu mischen & zurücksetzen
         </button>
       </div>
     </div>

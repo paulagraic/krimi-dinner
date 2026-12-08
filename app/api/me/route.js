@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildPlayerView, ROLES, publicRoleCard } from "@/lib/story";
-import { getPlayer, getPhase, takenRoleIds, getVotes, listPlayers, getBell } from "@/lib/game";
+import { getPlayer, getPhase, takenRoleIds, getVotes, listPlayers, getBell, myVote } from "@/lib/game";
 import { HOST, isHost } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export async function GET(req) {
   }
   if (phase >= 4) {
     const votes = await getVotes();
-    out.myVote = votes[token] ?? null;
+    out.myVote = (await myVote(token)) ?? null;
     if (phase >= 5) {
       const tally = {};
       Object.values(votes).forEach((v) => (tally[v] = (tally[v] || 0) + 1));
