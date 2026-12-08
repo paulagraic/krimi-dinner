@@ -174,6 +174,35 @@ export default function Host() {
         </div>
       </div>
 
+      <details className="card">
+        <summary style={{ cursor: "pointer" }}>
+          <h2 style={{ display: "inline" }}>📜 Einleitung zum Vorlesen</h2>
+          <span className="muted small"> · zum Start von Runde 1</span>
+        </summary>
+        <div className="letter" style={{ marginTop: 14 }}>
+          {s.intro.map((t, i) => <p key={i}>{t}</p>)}
+        </div>
+        <h3 style={{ marginTop: 18 }}>Dann die Vorstellungsrunde</h3>
+        <p className="muted small">In dieser Reihenfolge – jede Person liest „Das wissen alle über dich“ aus ihrem Dossier vor:</p>
+        <table className="cast">
+          <tbody>
+            <tr>
+              <td>✝ {s.victim.name}</td>
+              <td className="muted">das Opfer – {s.victim.teaser}</td>
+            </tr>
+            {s.roles.map((r) => (
+              <tr key={r.id}>
+                <td>{r.name}</td>
+                <td>
+                  <strong>{r.player?.name ?? "–"}</strong>
+                  <div className="muted small">{r.teaser}</div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+
       <div className="card">
         <h2>🔔 Die Glocke</h2>
         <p className="muted small">Erscheint sofort groß auf allen Handys (und vibriert).</p>

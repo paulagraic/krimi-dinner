@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ROLES, PHASES, activeRoleIds, publicRoleCard } from "@/lib/story";
+import { ROLES, PHASES, activeRoleIds, publicRoleCard, INTRO_READ, VICTIM } from "@/lib/story";
 import {
   checkPin, usingDefaultPin, getPhase, setPhase, getPlayerCount,
   listPlayers, unlockPlayer, resetGame, getVotes, ringBell, getBell,
@@ -23,7 +23,7 @@ async function state() {
     players,
     votesCast: Object.keys(votes).length,
     tally: phase >= 5 ? tally : null,
-    hasDb, usingDefaultPin, bell, host: HOST, bellPresets: BELL_PRESETS,
+    hasDb, usingDefaultPin, intro: INTRO_READ, victim: VICTIM, bell, host: HOST, bellPresets: BELL_PRESETS,
     missing: players.filter((p) => !p.joined).map((p) => p.name),
   };
 }

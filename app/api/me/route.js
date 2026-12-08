@@ -12,7 +12,7 @@ export async function GET(req) {
   const [phase, taken, bell] = await Promise.all([getPhase(), takenRoleIds(), getBell()]);
   const view = buildPlayerView(player.roleId, phase, taken.has("inge"));
   const out = { player: { name: player.name, roleId: player.roleId, isHost: isHost(player.name) }, host: HOST, bell, ...view };
-  if (phase >= 1) {
+  {
     // Wer spielt wen – damit man am Tisch weiß, wer wer ist.
     const players = await listPlayers();
     out.cast = ROLES.filter((r) => taken.has(r.id)).map((r) => ({

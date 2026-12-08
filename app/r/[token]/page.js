@@ -62,6 +62,31 @@ function EvidenceBlock({ group }) {
   );
 }
 
+function Figuren({ d }) {
+  return (
+    <>
+      <div className="card red">
+        <div className="kicker" style={{ color: "var(--red2)" }}>Das Opfer</div>
+        <h2 style={{ color: "var(--text)", marginBottom: 2 }}>✝ {d.victim.name}</h2>
+        <p className="muted small">{d.victim.age} Jahre · {d.victim.teaser}</p>
+        <Paras items={d.victim.publicInfo} />
+      </div>
+      <p className="kicker" style={{ marginTop: 20 }}>Die Verdächtigen</p>
+      {(d.cast ?? []).map((c) => (
+        <div key={c.id} className={`card ${c.id === d.role.id ? "gold" : ""}`}>
+          <h3 style={{ marginBottom: 2 }}>{c.name}</h3>
+          <p className="muted small" style={{ marginBottom: 8 }}>
+            {c.age} Jahre · gespielt von <strong style={{ color: "var(--gold2)" }}>{c.playedBy}</strong>
+            {c.id === d.role.id ? " (du)" : ""}
+          </p>
+          <p><em>{c.teaser}</em></p>
+          <Paras items={c.publicInfo} />
+        </div>
+      ))}
+    </>
+  );
+}
+
 function HostJoker({ name }) {
   return (
     <div className="card gold">
@@ -161,6 +186,7 @@ export default function Dossier({ params }) {
       : [
           ["runde", phase >= 5 ? "Auflösung" : phase === 4 ? "Abstimmung" : "Aktuelle Runde"],
           ["geheimnis", "Meine Rolle"],
+          ["figuren", "Figuren"],
           ...(hasEvidence ? [["beweise", "Beweise"]] : []),
           ["fall", "Der Fall"],
         ];
@@ -198,6 +224,9 @@ export default function Dossier({ params }) {
             <p>{role.costume}</p>
             <p className="muted small">Für alle gilt: Zieh deinen hässlichsten Weihnachtspulli an. Je schlimmer, desto besser. Und bring Hunger mit – es gibt Raclette und Tiramisu.</p>
           </div>
+          <h2 style={{ marginTop: 28 }}>Die Figuren</h2>
+          <p className="muted">So lernt ihr euch kennen. Das hier wissen alle – die Geheimnisse kommen am Abend.</p>
+          <Figuren d={d} />
           <div className="card">
             <h3>Wie es weitergeht</h3>
             <p className="muted">
@@ -226,6 +255,14 @@ export default function Dossier({ params }) {
                 <div className="card red">
                   <h2 style={{ color: "var(--red2)" }}>🔪 Du bist die Mörderin.</h2>
                   <p>Lies dein Geheimnis unter „Meine Rolle“ besonders gründlich. Du darfst den ganzen Abend lügen.</p>
+                </div>
+              )}
+              {phase === 1 && (
+                <div className="card">
+                  <div className="kicker">Die Einleitung</div>
+                  <h3>{d.player.isHost ? "📜 Lies das laut vor:" : `📜 ${d.host} liest vor:`}</h3>
+                  <Paras items={d.intro} className="letter" />
+                  <p className="muted small">Danach stellt sich jede Person vor. Alle Figuren findest du im Tab „Figuren“.</p>
                 </div>
               )}
               {phase === 1 && (
@@ -333,6 +370,8 @@ export default function Dossier({ params }) {
             ))}
         </>
       )}
+
+      {phase > 0 && tab === "figuren" && <Figuren d={d} />}
 
       {phase > 0 && tab === "beweise" &&
         d.evidence.slice().reverse().map((g) => <EvidenceBlock key={g.phase} group={g} />)}
