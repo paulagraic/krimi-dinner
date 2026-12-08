@@ -12,6 +12,8 @@ export default function Host() {
   const [qr, setQr] = useState("");
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState("");
+  const [bellText, setBellText] = useState("");
+  const [rang, setRang] = useState("");
 
   const call = useCallback(
     async (action = "state", extra = {}, p = pin) => {
@@ -94,7 +96,8 @@ export default function Host() {
   return (
     <div style={{ maxWidth: 1100 }}>
       <div className="kicker">Spielleitung</div>
-      <h1 style={{ fontSize: "2.4rem" }}>Das letzte Türchen</h1>
+      <h1 style={{ fontSize: "2.4rem" }}>Willkommen, {s.host} 👑</h1>
+      <p className="muted" style={{ marginTop: -6 }}>Gastgeberin, Spielleiterin und vielleicht Mörderin. Wer es ist, weiß nicht einmal diese Seite.</p>
 
       {!s.hasDb && (
         <div className="notice">
@@ -147,9 +150,9 @@ export default function Host() {
             <summary className="muted small">Ablauf-Tipps</summary>
             <ul className="clean small">
               <li>0 · Einladung: Gäste sehen nur Rolle + Kostüm. Ideal, um den Link schon vorab zu verschicken.</li>
-              <li>1 · Vorspeise: Geheimnisse + erste Beweise. Vorstellungsrunde, dann Alibis.</li>
-              <li>2 · Hauptgang: Neue Erinnerungen und Funde – die Masken fallen.</li>
-              <li>3 · Dessert: Türchen 24 und das Diktiergerät. Lasst Felix den Brief auf den Tisch legen und jemanden laut vorlesen.</li>
+              <li>1 · Aperitif: Geheimnisse + erste Beweise. Vorstellungsrunde, dann Alibis.</li>
+              <li>2 · Raclette: Neue Erinnerungen und Funde – die Masken fallen. Perfekt, während die Pfännchen brutzeln.</li>
+              <li>3 · Tiramisu: Türchen 24 und das Diktiergerät. Felix legt den Brief auf den Tisch, jemand liest ihn laut vor.</li>
               <li>4 · Anklage: Alle stimmen geheim am Handy ab. Gern vorher eine Runde laut beschuldigen.</li>
               <li>5 · Auflösung: Erscheint auf allen Handys – lest sie gemeinsam.</li>
             </ul>
@@ -173,6 +176,34 @@ export default function Host() {
       </div>
 
       <div className="card">
+        <h2>🔔 Die Glocke</h2>
+        <p className="muted small">Erscheint sofort groß auf allen Handys (und vibriert).</p>
+        <div className="row">
+          {s.bellPresets.map((m) => (
+            <button key={m} className="btn sm ghost" onClick={() => { call("bell", { msg: m }); setRang(m); setTimeout(() => setRang(""), 2000); }}>
+              {m}
+            </button>
+          ))}
+        </div>
+        <form
+          className="row"
+          style={{ marginTop: 10 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!bellText.trim()) return;
+            call("bell", { msg: bellText });
+            setRang(bellText);
+            setBellText("");
+            setTimeout(() => setRang(""), 2000);
+          }}
+        >
+          <input type="text" value={bellText} onChange={(e) => setBellText(e.target.value)} placeholder="Eigene Ansage…" maxLength={140} style={{ flex: 1, minWidth: 180 }} />
+          <button className="btn sm">Läuten</button>
+        </form>
+        {rang && <p className="small" style={{ marginTop: 8 }}>✓ Geläutet: {rang}</p>}
+      </div>
+
+      <div className="card">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h2 style={{ margin: 0 }}>Besetzung</h2>
           <div className="row">
@@ -188,6 +219,9 @@ export default function Host() {
           Bei 7 Leuten fällt Tante Inge weg – ihre Hinweise tauchen dann automatisch als Beweismittel auf.
         </p>
         {ingeTakenButHidden && <div className="notice">Tante Inge ist noch vergeben, obwohl 7 Spieler eingestellt sind. Entferne die Person oder stell auf 8.</div>}
+        {s.missing.length > 0 && (
+          <p className="small">⏳ Noch ohne Rolle: <strong>{s.missing.join(", ")}</strong></p>
+        )}
         <table className="cast">
           <tbody>
             {s.roles.map((r) => (

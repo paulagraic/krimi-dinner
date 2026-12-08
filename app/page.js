@@ -7,8 +7,7 @@ const LS = "krimi-token";
 export default function Home() {
   const router = useRouter();
   const [data, setData] = useState(null);
-  const [name, setName] = useState("");
-  const [choice, setChoice] = useState("random");
+  const [picked, setPicked] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [existing, setExisting] = useState(null);
@@ -29,15 +28,14 @@ export default function Home() {
     } catch {}
   }, []);
 
-  async function submit(e) {
-    e.preventDefault();
+  async function draw() {
     setErr("");
     setBusy(true);
     try {
       const r = await fetch("/api/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, roleId: choice }),
+        body: JSON.stringify({ name: picked, roleId: "random" }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
@@ -46,11 +44,10 @@ export default function Home() {
     } catch (e) {
       setErr(e.message);
       setBusy(false);
+      setPicked(null);
       load();
     }
   }
-
-  const free = data?.roles.filter((r) => !r.taken) ?? [];
 
   return (
     <>
@@ -68,6 +65,11 @@ export default function Home() {
             {i === 1 ? <strong>{p}</strong> : p}
           </p>
         ))}
+        {data && (
+          <p className="muted small" style={{ marginBottom: 0 }}>
+            Gastgeberin & oberste Instanz: <strong style={{ color: "var(--gold2)" }}>{data.host} 👑</strong>
+          </p>
+        )}
       </div>
 
       {existing && (
@@ -79,39 +81,42 @@ export default function Home() {
         </div>
       )}
 
-      {data && (
-        <form className="card" onSubmit={submit}>
+      {data && !existing && (
+        <div className="card">
           <h2>Wer bist du?</h2>
-          <label htmlFor="name">Dein (echter) Name</label>
-          <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Paula" autoComplete="given-name" required maxLength={40} />
-
-          <p className="section-label ask" style={{ marginTop: 22 }}>Deine Rolle</p>
-          {free.length === 0 ? (
-            <p className="muted">Alle Rollen sind vergeben. Frag den Host.</p>
-          ) : (
-            <div className="roles">
-              <button type="button" className={`role-opt ${choice === "random" ? "sel" : ""}`} onClick={() => setChoice("random")}>
-                <strong>🎲 Überrasch mich</strong>
-                <span className="meta">Du bekommst eine zufällige freie Rolle.</span>
+          <p className="muted">Tipp auf deinen Namen. Deine Rolle wird zufällig gezogen – ob Täter*in oder nicht, entscheidet das Schicksal.</p>
+          <div className="roles">
+            {data.guests.map((g) => (
+              <button
+                key={g.name}
+                type="button"
+                disabled={g.joined || busy}
+                className={`role-opt ${picked === g.name ? "sel" : ""}`}
+                onClick={() => setPicked(g.name)}
+              >
+                <strong>
+                  {g.name} {g.name === data.host ? "👑" : ""}
+                </strong>
+                <span className="meta">{g.joined ? "hat schon eine Rolle" : g.name === data.host ? "Gastgeberin" : "noch keine Rolle"}</span>
               </button>
-              {data.roles.map((r) => (
-                <button type="button" key={r.id} disabled={r.taken} className={`role-opt ${choice === r.id ? "sel" : ""}`} onClick={() => setChoice(r.id)}>
-                  <strong>{r.name}</strong>
-                  <span className="meta">{r.age} Jahre{r.taken ? " · vergeben" : ""}</span>
-                  <div>{r.teaser}</div>
-                </button>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
 
           {err && <div className="error">{err}</div>}
-          <button className="btn block" disabled={busy || !name.trim() || free.length === 0}>
-            {busy ? "Einen Moment…" : "Dossier öffnen"}
-          </button>
+          {picked && (
+            <>
+              <p className="center">
+                Du bist wirklich <strong>{picked}</strong>? Geschummelt wird erst im Spiel.
+              </p>
+              <button className="btn block" onClick={draw} disabled={busy}>
+                {busy ? "Die Lose werden gemischt…" : "🎲 Rolle ziehen"}
+              </button>
+            </>
+          )}
           <p className="muted small center" style={{ marginTop: 12 }}>
-            Du bekommst einen persönlichen Link. Speicher ihn dir oder setz ein Lesezeichen.
+            Du bekommst einen persönlichen Link. Setz am besten ein Lesezeichen.
           </p>
-        </form>
+        </div>
       )}
     </>
   );

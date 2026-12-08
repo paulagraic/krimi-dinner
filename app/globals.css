@@ -140,3 +140,13 @@ table.cast td:first-child { font-family: var(--serif); font-weight: 700; }
 .qr { background: #fff; padding: 14px; border-radius: 14px; display: inline-block; }
 .qr img { display: block; width: 100%; max-width: 280px; height: auto; }
 .bar { height: 10px; background: var(--gold); border-radius: 5px; }
+
+.bell {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 14, 11, .92); padding: 24px; text-align: center; cursor: pointer;
+  animation: bellIn .25s ease-out;
+}
+.bell-icon { font-size: 4rem; animation: ring 1s ease-in-out 3; display: inline-block; }
+.bell-msg { font-family: var(--serif); font-size: clamp(1.8rem, 8vw, 3rem); font-weight: 900; color: var(--gold2); margin: 12px 0; line-height: 1.2; }
+@keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-16deg); } 60% { transform: rotate(10deg); } 80% { transform: rotate(-6deg); } }
+@keyframes bellIn { from { opacity: 0; } to { opacity: 1; } }

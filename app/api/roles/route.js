@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { ROLES, publicRoleCard, activeRoleIds, TITLE, SUBTITLE, TEASER } from "@/lib/story";
-import { getPlayerCount, takenRoleIds, getPhase } from "@/lib/game";
+import { TITLE, SUBTITLE, TEASER } from "@/lib/story";
+import { listPlayers, getPhase } from "@/lib/game";
+import { PLAYERS, HOST } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [count, taken, phase] = await Promise.all([getPlayerCount(), takenRoleIds(), getPhase()]);
-  const active = activeRoleIds(count);
-  const roles = ROLES.filter((r) => active.includes(r.id)).map((r) => ({ ...publicRoleCard(r), taken: taken.has(r.id) }));
-  return NextResponse.json({ title: TITLE, subtitle: SUBTITLE, teaser: TEASER, count, phase, roles });
+  const [players, phase] = await Promise.all([listPlayers(), getPhase()]);
+  const joined = new Set(players.map((p) => p.name.toLowerCase()));
+  return NextResponse.json({
+    title: TITLE, subtitle: SUBTITLE, teaser: TEASER, phase, host: HOST,
+    guests: PLAYERS.map((name) => ({ name, joined: joined.has(name.toLowerCase()) })),
+  });
 }

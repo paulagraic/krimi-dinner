@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildPlayerView, ROLES, publicRoleCard } from "@/lib/story";
-import { getPlayer, getPhase, takenRoleIds, getVotes, listPlayers } from "@/lib/game";
+import { getPlayer, getPhase, takenRoleIds, getVotes, listPlayers, getBell } from "@/lib/game";
+import { HOST, isHost } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -8,9 +9,9 @@ export async function GET(req) {
   const token = new URL(req.url).searchParams.get("t");
   const player = await getPlayer(token);
   if (!player) return NextResponse.json({ error: "Dieses Dossier gibt es nicht (mehr)." }, { status: 404 });
-  const [phase, taken] = await Promise.all([getPhase(), takenRoleIds()]);
+  const [phase, taken, bell] = await Promise.all([getPhase(), takenRoleIds(), getBell()]);
   const view = buildPlayerView(player.roleId, phase, taken.has("inge"));
-  const out = { player: { name: player.name, roleId: player.roleId }, ...view };
+  const out = { player: { name: player.name, roleId: player.roleId, isHost: isHost(player.name) }, host: HOST, bell, ...view };
   if (phase >= 1) {
     // Wer spielt wen – damit man am Tisch weiß, wer wer ist.
     const players = await listPlayers();

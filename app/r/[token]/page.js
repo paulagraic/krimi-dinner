@@ -62,6 +62,20 @@ function EvidenceBlock({ group }) {
   );
 }
 
+function HostJoker({ name }) {
+  return (
+    <div className="card gold">
+      <h3>👑 Gastgeberinnen-Privilegien für {name}</h3>
+      <ul className="clean">
+        <li><strong>Der Joker:</strong> Einmal am Abend darfst du laut „EINSPRUCH – ich bin die Gastgeberin!“ rufen. Dann muss eine Person deiner Wahl eine Frage ehrlich beantworten. (Täter*innen dürfen natürlich trotzdem lügen. Rollenspiel bleibt Rollenspiel.)</li>
+        <li><strong>Die Glocke:</strong> Im Host-Bereich kannst du auf allen Handys gleichzeitig Ansagen machen. Missbrauch ist ausdrücklich erwünscht.</li>
+        <li><strong>Hausrecht:</strong> Wer dich beim Vorlesen unterbricht, macht dir das nächste Raclette-Pfännchen.</li>
+      </ul>
+      <a className="btn sm ghost" href="/host">Zum Host-Bereich →</a>
+    </div>
+  );
+}
+
 export default function Dossier({ params }) {
   const { token } = use(params);
   const [d, setD] = useState(null);
@@ -70,6 +84,8 @@ export default function Dossier({ params }) {
   const [toast, setToast] = useState("");
   const [voting, setVoting] = useState(false);
   const lastPhase = useRef(null);
+  const lastBell = useRef(null);
+  const [bell, setBell] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -85,6 +101,13 @@ export default function Dossier({ params }) {
         setTimeout(() => setToast(""), 5000);
       }
       lastPhase.current = j.phase;
+      const bts = j.bell?.ts ?? 0;
+      if (bts && bts !== lastBell.current && (lastBell.current !== null || Date.now() - bts < 60000)) {
+        setBell(j.bell.msg);
+        if (navigator.vibrate) navigator.vibrate([200, 80, 200, 80, 200]);
+        setTimeout(() => setBell(null), 9000);
+      }
+      lastBell.current = bts;
       setD(j);
     } catch (e) {
       setErr(e.message || "Verbindung fehlgeschlagen");
@@ -165,6 +188,7 @@ export default function Dossier({ params }) {
           <div className="card">
             <Paras items={d.teaser} />
           </div>
+          {d.player.isHost && <HostJoker name={d.player.name} />}
           <div className="card gold">
             <h2>Das wissen alle über dich</h2>
             <Paras items={role.publicInfo} />
@@ -172,7 +196,7 @@ export default function Dossier({ params }) {
           <div className="card">
             <h2>🎄 Dein Kostüm</h2>
             <p>{role.costume}</p>
-            <p className="muted small">Für alle gilt: roter (gern hässlicher) Weihnachtspulli – am besten mit Rentier.</p>
+            <p className="muted small">Für alle gilt: Zieh deinen hässlichsten Weihnachtspulli an. Je schlimmer, desto besser. Und bring Hunger mit – es gibt Raclette und Tiramisu.</p>
           </div>
           <div className="card">
             <h3>Wie es weitergeht</h3>
@@ -197,6 +221,7 @@ export default function Dossier({ params }) {
         <>
           {phase <= 3 && current && (
             <>
+              {d.player.isHost && phase === 1 && <HostJoker name={d.player.name} />}
               {role.killer && phase === 1 && (
                 <div className="card red">
                   <h2 style={{ color: "var(--red2)" }}>🔪 Du bist die Mörderin.</h2>
@@ -238,6 +263,19 @@ export default function Dossier({ params }) {
               <div className="card red">
                 <div className="kicker" style={{ color: "var(--red2)" }}>Die Auflösung</div>
                 <h2 style={{ color: "var(--text)" }}>{d.solution.headline}</h2>
+                {(() => {
+                  const k = d.cast?.find((c) => c.id === d.solution.killer);
+                  if (!k?.playedBy) return null;
+                  const hostDidIt = k.playedBy.toLowerCase() === d.host.toLowerCase();
+                  return (
+                    <p className="notice">
+                      Gespielt von <strong>{k.playedBy}</strong>.{" "}
+                      {hostDidIt
+                        ? "Die Gastgeberin war’s! Ihr habt den ganzen Abend bei der Mörderin Raclette gegessen. Respekt, Alice."
+                        : `${d.host} ist unschuldig. Diesmal.`}
+                    </p>
+                  );
+                })()}
                 <Paras items={d.solution.story} className="letter" />
               </div>
               {d.tally && (
@@ -277,6 +315,7 @@ export default function Dossier({ params }) {
 
       {phase > 0 && tab === "geheimnis" && (
         <>
+          {d.player.isHost && <HostJoker name={d.player.name} />}
           <div className={`card ${role.killer ? "red" : "gold"}`}>
             <h2>Dein Geheimnis</h2>
             <Paras items={role.secret} />
@@ -327,6 +366,15 @@ export default function Dossier({ params }) {
       )}
 
       {toast && <div className="toast">{toast}</div>}
+      {bell && (
+        <div className="bell" onClick={() => setBell(null)} role="alert">
+          <div>
+            <div className="bell-icon">🔔</div>
+            <div className="bell-msg">{bell}</div>
+            <div className="muted small">– {d.host}, Gastgeberin · Tippen zum Schließen</div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

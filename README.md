@@ -11,6 +11,8 @@ Next.js-App für einen Weihnachtskrimi mit 7–8 Personen.
 2. Im Vercel-Dashboard → Projekt → **Storage** → **Upstash for Redis** anlegen und mit dem Projekt verbinden
    (setzt `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatisch).
 3. Umgebungsvariable `HOST_PIN` setzen (sonst lautet die PIN `krimi`).
+
+Gästeliste & Gastgeberin: `lib/config.js`.
 4. Neu deployen.
 
 Lokal: `npm run dev` – ohne Redis wird im Arbeitsspeicher gespeichert.
