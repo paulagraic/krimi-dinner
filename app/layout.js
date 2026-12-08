@@ -6,7 +6,7 @@ const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata = {
   title: "Das letzte Türchen – Ein Weihnachtskrimi",
-  description: "Krimi-Dinner in der Villa Engelhardt",
+  description: "Krimi-Dinner in der Villa Avenarius",
 };
 export const viewport = { themeColor: "#0c1511", width: "device-width", initialScale: 1 };
 
