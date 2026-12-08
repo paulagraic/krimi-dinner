@@ -174,33 +174,66 @@ export default function Host() {
         </div>
       </div>
 
+      {(() => {
+        const cur = s.intros.find((x) => x.phase === s.phase);
+        if (!cur) return (
+          <div className="card">
+            <h2>📜 Vorlesen</h2>
+            <p className="muted">Vor der Party gibt es noch nichts vorzulesen. Sobald du Runde 1 freischaltest, steht hier deine Einleitung.</p>
+          </div>
+        );
+        return (
+          <div className="card gold">
+            <div className="kicker">Jetzt vorlesen · {s.phases[s.phase].short}</div>
+            <h2>📜 Deine Einleitung</h2>
+            <div className="letter">{cur.read.map((t, i) => <p key={i}>{t}</p>)}</div>
+            <p className="section-label ask">🎬 Regie – danach</p>
+            <ul className="clean">{cur.regie.map((t, i) => <li key={i}>{t}</li>)}</ul>
+            {s.phase === 1 && (
+              <>
+                <p className="section-label ask">Reihenfolge der Vorstellungsrunde</p>
+                <table className="cast">
+                  <tbody>
+                    <tr>
+                      <td>✝ {s.victim.name}</td>
+                      <td className="muted">das Opfer – stellst du kurz vor: {s.victim.teaser}</td>
+                    </tr>
+                    {s.roles.map((r) => (
+                      <tr key={r.id}>
+                        <td>{r.name}</td>
+                        <td><strong>{r.player?.name ?? "–"}</strong><div className="muted small">{r.teaser}</div></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+            {s.phase >= 5 && s.solution && (
+              <>
+                <p className="section-label reveal">Die Auflösung zum Vorlesen</p>
+                <h3>{s.solution.headline}</h3>
+                <div className="letter">{s.solution.story.map((t, i) => <p key={i}>{t}</p>)}</div>
+                <p className="section-label ask">Die Beweiskette</p>
+                <ul className="clean">{s.solution.evidence.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                <p className="center" style={{ marginTop: 12 }}><strong>{s.solution.confession}</strong></p>
+              </>
+            )}
+          </div>
+        );
+      })()}
+
       <details className="card">
         <summary style={{ cursor: "pointer" }}>
-          <h2 style={{ display: "inline" }}>📜 Einleitung zum Vorlesen</h2>
-          <span className="muted small"> · zum Start von Runde 1</span>
+          <h3 style={{ display: "inline" }}>Bisherige Einleitungen</h3>
+          <span className="muted small"> · spätere Runden bleiben geheim, du spielst ja mit</span>
         </summary>
-        <div className="letter" style={{ marginTop: 14 }}>
-          {s.intro.map((t, i) => <p key={i}>{t}</p>)}
-        </div>
-        <h3 style={{ marginTop: 18 }}>Dann die Vorstellungsrunde</h3>
-        <p className="muted small">In dieser Reihenfolge – jede Person liest „Das wissen alle über dich“ aus ihrem Dossier vor:</p>
-        <table className="cast">
-          <tbody>
-            <tr>
-              <td>✝ {s.victim.name}</td>
-              <td className="muted">das Opfer – {s.victim.teaser}</td>
-            </tr>
-            {s.roles.map((r) => (
-              <tr key={r.id}>
-                <td>{r.name}</td>
-                <td>
-                  <strong>{r.player?.name ?? "–"}</strong>
-                  <div className="muted small">{r.teaser}</div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {s.intros.filter((x) => x.phase <= Math.max(1, s.phase)).map((x) => (
+          <div key={x.phase} style={{ marginTop: 16 }}>
+            <div className="kicker">{s.phases[x.phase].title}</div>
+            <div className="letter small">{x.read.map((t, i) => <p key={i}>{t}</p>)}</div>
+            <ul className="clean small">{x.regie.map((t, i) => <li key={i}>{t}</li>)}</ul>
+          </div>
+        ))}
       </details>
 
       <div className="card">

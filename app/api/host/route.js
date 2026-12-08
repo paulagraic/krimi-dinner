@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ROLES, PHASES, activeRoleIds, publicRoleCard, INTRO_READ, VICTIM } from "@/lib/story";
+import { ROLES, PHASES, activeRoleIds, publicRoleCard, VICTIM, SOLUTION, roundIntro, shortName } from "@/lib/story";
 import {
   checkPin, usingDefaultPin, getPhase, setPhase, getPlayerCount,
   listPlayers, unlockPlayer, resetGame, getVotes, ringBell, getBell,
@@ -16,6 +16,10 @@ async function state() {
     ...publicRoleCard(r),
     player: players.find((p) => p.roleId === r.id) || null,
   }));
+  const names = Object.fromEntries(ROLES.map((r) => {
+    const p = players.find((x) => x.roleId === r.id);
+    return [r.id, p ? `${shortName(r)} (${p.name})` : shortName(r)];
+  }));
   const tally = {};
   Object.values(votes).forEach((v) => (tally[v] = (tally[v] || 0) + 1));
   return {
@@ -23,7 +27,9 @@ async function state() {
     players,
     votesCast: Object.keys(votes).length,
     tally: phase >= 5 ? tally : null,
-    hasDb, usingDefaultPin, intro: INTRO_READ, victim: VICTIM, bell, host: HOST, bellPresets: BELL_PRESETS,
+    hasDb, usingDefaultPin, victim: VICTIM,
+    intros: [1, 2, 3, 4, 5].map((p) => roundIntro(p, names)),
+    solution: phase >= 5 ? SOLUTION : null, bell, host: HOST, bellPresets: BELL_PRESETS,
     missing: players.filter((p) => !p.joined).map((p) => p.name),
   };
 }

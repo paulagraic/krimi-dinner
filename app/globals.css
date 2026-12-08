@@ -150,3 +150,10 @@ table.cast td:first-child { font-family: var(--serif); font-weight: 700; }
 .bell-msg { font-family: var(--serif); font-size: clamp(1.8rem, 8vw, 3rem); font-weight: 900; color: var(--gold2); margin: 12px 0; line-height: 1.2; }
 @keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-16deg); } 60% { transform: rotate(10deg); } 80% { transform: rotate(-6deg); } }
 @keyframes bellIn { from { opacity: 0; } to { opacity: 1; } }
+
+.section-label.script { color: #c9a7ff; }
+.say { border-left: 3px solid var(--gold); background: rgba(216,178,106,.07); padding: 10px 12px; border-radius: 0 10px 10px 0; margin: 8px 0; }
+.say-cue { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); font-weight: 700; margin-bottom: 3px; }
+.say-line { font-family: var(--serif); font-size: 1.05rem; font-style: italic; line-height: 1.45; }
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }

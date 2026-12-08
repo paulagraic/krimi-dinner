@@ -22,6 +22,31 @@ function Paras({ items, className }) {
   );
 }
 
+function Script({ items, title = "Dein Skript – was du sagen kannst" }) {
+  if (!items?.length) return null;
+  return (
+    <>
+      <p className="section-label script">🎭 {title}</p>
+      {items.map((s, i) => (
+        <div key={i} className="say">
+          <div className="say-cue">{s.cue}</div>
+          <div className="say-line">{s.line}</div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Speech({ text }) {
+  if (!text) return null;
+  return (
+    <div className="say" style={{ marginTop: 10 }}>
+      <div className="say-cue">Dein Vorstellungs-Monolog</div>
+      <div className="say-line">{text}</div>
+    </div>
+  );
+}
+
 function RoundBlock({ r }) {
   return (
     <div className="card">
@@ -44,6 +69,7 @@ function RoundBlock({ r }) {
           <List items={r.ask} />
         </>
       )}
+      <Script items={r.say} />
     </div>
   );
 }
@@ -59,6 +85,21 @@ function EvidenceBlock({ group }) {
         </div>
       ))}
     </>
+  );
+}
+
+function IntroCard({ d }) {
+  if (!d.intro?.length) return null;
+  return (
+    <details className="card" open={d.phase === 1 || d.player.isHost}>
+      <summary style={{ cursor: "pointer" }}>
+        <span className="kicker">Einleitung · {d.phases[d.phase].short}</span>
+        <h3 style={{ margin: "4px 0 0" }}>{d.player.isHost ? "📜 Lies das laut vor" : `📜 ${d.host} liest vor`}</h3>
+      </summary>
+      <div style={{ marginTop: 12 }}>
+        <Paras items={d.intro} className="letter" />
+      </div>
+    </details>
   );
 }
 
@@ -218,6 +259,8 @@ export default function Dossier({ params }) {
           <div className="card gold">
             <h2>Das wissen alle über dich</h2>
             <Paras items={role.publicInfo} />
+            <Speech text={role.speech} />
+            <p className="muted small">Damit stellst du dich am Abend vor. Gern frei improvisieren!</p>
           </div>
           <div className="card">
             <h2>🎄 Dein Kostüm</h2>
@@ -257,18 +300,12 @@ export default function Dossier({ params }) {
                   <p>Lies dein Geheimnis unter „Meine Rolle“ besonders gründlich. Du darfst den ganzen Abend lügen.</p>
                 </div>
               )}
-              {phase === 1 && (
-                <div className="card">
-                  <div className="kicker">Die Einleitung</div>
-                  <h3>{d.player.isHost ? "📜 Lies das laut vor:" : `📜 ${d.host} liest vor:`}</h3>
-                  <Paras items={d.intro} className="letter" />
-                  <p className="muted small">Danach stellt sich jede Person vor. Alle Figuren findest du im Tab „Figuren“.</p>
-                </div>
-              )}
+              <IntroCard d={d} />
               {phase === 1 && (
                 <div className="card gold">
                   <h3>Zum Start: Stell dich vor</h3>
-                  <Paras items={role.publicInfo} />
+                  <Speech text={role.speech} />
+                  <p className="muted small">Was alle über dich wissen: {role.publicInfo.join(" ")}</p>
                 </div>
               )}
               <RoundBlock r={current} />
@@ -278,9 +315,11 @@ export default function Dossier({ params }) {
             </>
           )}
 
+          {phase >= 4 && <IntroCard d={d} />}
           {phase === 4 && (
             <div className="card gold">
               <h2>Wer hat Leopold Engelhardt getötet?</h2>
+              <Script items={role.finalSay} title="Dein Schlussplädoyer (Vorlage)" />
               <p className="muted">Stimm geheim ab. Du kannst deine Stimme ändern, bis der Host die Auflösung startet.</p>
               {role.finale && <List items={role.finale} />}
               <div className="roles" style={{ marginTop: 14 }}>
@@ -342,6 +381,7 @@ export default function Dossier({ params }) {
               </div>
               <div className="card gold center">
                 <h2>{d.solution.confession}</h2>
+                <Script items={role.confessionSay} title="Dein Geständnis" />
                 {role.finale && <List items={role.finale} />}
                 <p className="muted">Frohe Weihnachten! 🎄</p>
               </div>
