@@ -1,7 +1,20 @@
 "use client";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
-function List({ items }) {
+// ---------------------------------------------------------------- Bausteine
+
+function Section({ icon, title, children, tone = "" }) {
+  return (
+    <section className={`sec ${tone}`}>
+      <h3 className="sec-title">
+        <span className="sec-icon">{icon}</span> {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function Bullets({ items }) {
   if (!items?.length) return null;
   return (
     <ul className="clean">
@@ -22,131 +35,312 @@ function Paras({ items, className }) {
   );
 }
 
-function Script({ items, title = "Dein Skript – was du sagen kannst" }) {
+function Lines({ items }) {
   if (!items?.length) return null;
-  return (
-    <>
-      <p className="section-label script">🎭 {title}</p>
-      {items.map((s, i) => (
-        <div key={i} className="say">
-          <div className="say-cue">{s.cue}</div>
-          <div className="say-line">{s.line}</div>
-        </div>
-      ))}
-    </>
-  );
-}
-
-function Speech({ text }) {
-  if (!text) return null;
-  return (
-    <div className="say" style={{ marginTop: 10 }}>
-      <div className="say-cue">Dein Vorstellungs-Monolog</div>
-      <div className="say-line">{text}</div>
+  return items.map((s, i) => (
+    <div key={i} className="say">
+      <div className="say-cue">{s.cue}</div>
+      <div className="say-line">{s.line}</div>
     </div>
-  );
+  ));
 }
 
-function RoundBlock({ r }) {
+function Fold({ title, children, open = false }) {
   return (
-    <div className="card">
-      <div className="kicker">{r.title}</div>
-      {r.know?.length > 0 && (
-        <>
-          <p className="section-label know">Das weißt du</p>
-          <List items={r.know} />
-        </>
-      )}
-      {r.reveal?.length > 0 && (
-        <>
-          <p className="section-label reveal">Das gibst du in dieser Runde preis</p>
-          <List items={r.reveal} />
-        </>
-      )}
-      {r.ask?.length > 0 && (
-        <>
-          <p className="section-label ask">Frag die anderen</p>
-          <List items={r.ask} />
-        </>
-      )}
-      <Script items={r.say} />
-    </div>
-  );
-}
-
-function EvidenceBlock({ group }) {
-  return (
-    <>
-      <p className="kicker" style={{ marginTop: 20 }}>{group.title}</p>
-      {group.items.map((e, i) => (
-        <div key={i} className={`card ${e.highlight ? "highlight" : ""}`}>
-          <h3>🔎 {e.title}</h3>
-          <Paras items={e.text} className={e.highlight ? "letter" : ""} />
-        </div>
-      ))}
-    </>
-  );
-}
-
-function IntroCard({ d }) {
-  if (!d.intro?.length) return null;
-  return (
-    <details className="card" open={d.phase === 1 || d.player.isHost}>
-      <summary style={{ cursor: "pointer" }}>
-        <span className="kicker">Einleitung · {d.phases[d.phase].short}</span>
-        <h3 style={{ margin: "4px 0 0" }}>{d.player.isHost ? "📜 Lies das laut vor" : `📜 ${d.host} liest vor`}</h3>
-      </summary>
-      <div style={{ marginTop: 12 }}>
-        <Paras items={d.intro} className="letter" />
-      </div>
+    <details className="fold" open={open}>
+      <summary>{title}</summary>
+      <div className="fold-body">{children}</div>
     </details>
   );
 }
 
-function Figuren({ d }) {
+function Evidence({ e }) {
+  return (
+    <div className={`ev ${e.highlight ? "ev-hot" : ""}`}>
+      <div className="ev-title">🔎 {e.title}</div>
+      <p className="ev-short">{e.short}</p>
+      <Fold title="Ganzen Text lesen">
+        <Paras items={e.text} className={e.highlight ? "letter" : ""} />
+      </Fold>
+    </div>
+  );
+}
+
+function IntroFold({ d }) {
+  if (!d.intro?.length) return null;
+  const label = d.player.isHost ? "📜 Deine Einleitung zum Vorlesen" : `📜 Das liest ${d.host} vor`;
+  return (
+    <Fold title={label} open={d.player.isHost}>
+      <Paras items={d.intro} className="letter" />
+    </Fold>
+  );
+}
+
+function HostPerks({ d }) {
+  if (!d.player.isHost) return null;
+  return (
+    <div className="card gold slim">
+      <strong>👑 Nur für dich, {d.player.name}:</strong>
+      <ul className="clean small">
+        <li><strong>Joker:</strong> Einmal am Abend „EINSPRUCH – ich bin die Gastgeberin!“ rufen. Dann muss jemand eine Frage ehrlich beantworten. (Die Täterfigur darf trotzdem lügen.)</li>
+        <li><strong>Glocke:</strong> Im <a href="/host">Host-Bereich</a> Ansagen auf alle Handys schicken.</li>
+      </ul>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Tabs
+
+function NowRound({ d, r }) {
+  const { role, phase } = d;
+  const newEvidence = d.evidence.find((g) => g.phase === phase)?.items ?? [];
+  return (
+    <>
+      {role.killer && (
+        <div className="card red slim">
+          <strong>🔪 Du bist die Täterin.</strong> Du darfst immer lügen – auch wenn hier „zugeben“ steht.
+        </div>
+      )}
+
+      {phase === 1 && (
+        <Section icon="👋" title="Zuerst: Stell dich vor">
+          <div className="say">
+            <div className="say-cue">Sag das in der Vorstellungsrunde</div>
+            <div className="say-line">{role.speech}</div>
+          </div>
+        </Section>
+      )}
+
+      <div className="task">
+        <div className="task-label">🎯 Deine Aufgabe in dieser Runde</div>
+        <div className="task-text">{r.task}</div>
+        {r.reveal?.length > 0 && (
+          <Fold title="Genau: Was darfst du sagen, was nicht?">
+            <Bullets items={r.reveal} />
+          </Fold>
+        )}
+      </div>
+
+      <Section icon="🗣️" title="Das sagst du">
+        <Lines items={r.say} />
+      </Section>
+
+      {r.ask?.length > 0 && (
+        <Section icon="❓" title="Das fragst du die anderen">
+          <Bullets items={r.ask} />
+        </Section>
+      )}
+
+      {newEvidence.length > 0 && (
+        <Section icon="🔎" title={`Neue Beweise (${newEvidence.length})`}>
+          <p className="muted small">Diese Beweise sehen alle. Lest sie gemeinsam vor.</p>
+          {newEvidence.map((e, i) => (
+            <Evidence key={i} e={e} />
+          ))}
+        </Section>
+      )}
+
+      {r.know?.length > 0 && (
+        <Section icon="🧠" title="Hintergrund für dich">
+          <Fold title={`Was du in dieser Runde weißt (${r.know.length} Punkte)`}>
+            <Bullets items={r.know} />
+          </Fold>
+        </Section>
+      )}
+
+      <div style={{ marginTop: 14 }}>
+        <IntroFold d={d} />
+      </div>
+      {phase === 1 && <HostPerks d={d} />}
+    </>
+  );
+}
+
+function Vote({ d, castVote, voting }) {
+  const { role } = d;
+  return (
+    <>
+      <div className="task">
+        <div className="task-label">🎯 Deine Aufgabe</div>
+        <div className="task-text">Halte dein Schlussplädoyer (ca. 1 Minute). Dann stimm geheim ab: Wer war es?</div>
+      </div>
+      <Section icon="🗣️" title="Dein Plädoyer">
+        <Lines items={role.finalSay} />
+        {role.finale && <Bullets items={role.finale} />}
+      </Section>
+      <Section icon="🗳️" title="Deine Stimme">
+        <div className="roles">
+          {(d.cast ?? []).map((c) => (
+            <button key={c.id} disabled={voting} className={`role-opt ${d.myVote === c.id ? "sel" : ""}`} onClick={() => castVote(c.id)}>
+              <strong>{c.name}</strong>
+              <span className="meta">gespielt von {c.playedBy}</span>
+            </button>
+          ))}
+        </div>
+        <p className="center small">{d.myVote ? "✓ Gespeichert. Du kannst bis zur Auflösung noch wechseln." : "Noch nicht abgestimmt."}</p>
+      </Section>
+      <IntroFold d={d} />
+    </>
+  );
+}
+
+function Solution({ d }) {
+  const s = d.solution;
+  const k = d.cast?.find((c) => c.id === s.killer);
+  const hostDidIt = k?.playedBy && k.playedBy.toLowerCase() === d.host.toLowerCase();
+  const max = Math.max(1, ...Object.values(d.tally || {}));
   return (
     <>
       <div className="card red">
-        <div className="kicker" style={{ color: "var(--red2)" }}>Das Opfer</div>
-        <h2 style={{ color: "var(--text)", marginBottom: 2 }}>✝ {d.victim.name}</h2>
-        <p className="muted small">{d.victim.age} Jahre · {d.victim.teaser}</p>
-        <Paras items={d.victim.publicInfo} />
-      </div>
-      <p className="kicker" style={{ marginTop: 20 }}>Die Verdächtigen</p>
-      {(d.cast ?? []).map((c) => (
-        <div key={c.id} className={`card ${c.id === d.role.id ? "gold" : ""}`}>
-          <h3 style={{ marginBottom: 2 }}>{c.name}</h3>
-          <p className="muted small" style={{ marginBottom: 8 }}>
-            {c.age} Jahre · gespielt von <strong style={{ color: "var(--gold2)" }}>{c.playedBy}</strong>
-            {c.id === d.role.id ? " (du)" : ""}
+        <div className="kicker" style={{ color: "var(--red2)" }}>Die Auflösung</div>
+        <h2 style={{ color: "var(--text)" }}>{s.headline}</h2>
+        {k?.playedBy && (
+          <p className="notice">
+            Gespielt von <strong>{k.playedBy}</strong>.{" "}
+            {hostDidIt ? "Die Gastgeberin war’s! Ihr habt den ganzen Abend bei der Mörderin Raclette gegessen. Respekt, Alice." : `${d.host} ist unschuldig. Diesmal.`}
           </p>
-          <p><em>{c.teaser}</em></p>
-          <Paras items={c.publicInfo} />
+        )}
+        <Paras items={s.story} className="letter" />
+      </div>
+      {d.role.confessionSay?.length > 0 && (
+        <Section icon="🎤" title="Dein Geständnis – jetzt aufstehen">
+          <Lines items={d.role.confessionSay} />
+        </Section>
+      )}
+      {d.tally && (
+        <Section icon="🗳️" title="So habt ihr abgestimmt">
+          {(d.cast ?? [])
+            .map((c) => ({ ...c, n: d.tally[c.id] || 0 }))
+            .sort((a, b) => b.n - a.n)
+            .map((c) => (
+              <div key={c.id} style={{ margin: "8px 0" }}>
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <span>{c.name} {c.id === s.killer ? "🔪" : ""}</span>
+                  <span className="muted">{c.n}</span>
+                </div>
+                <div className="bar" style={{ width: `${Math.max(2, (c.n / max) * 100)}%`, opacity: c.n ? 1 : 0.2 }} />
+              </div>
+            ))}
+        </Section>
+      )}
+      <Fold title="🔗 Die Beweiskette">
+        <Bullets items={s.evidence} />
+      </Fold>
+      <Fold title="🤫 Und die anderen Geheimnisse?">
+        <Bullets items={s.herrings} />
+      </Fold>
+      <div className="card gold center">
+        <h2>{s.confession}</h2>
+        <p className="muted">Frohe Weihnachten! 🎄</p>
+      </div>
+    </>
+  );
+}
+
+function MyRole({ d }) {
+  const { role, phase } = d;
+  return (
+    <>
+      {phase >= 1 && (
+        <div className={`card ${role.killer ? "red" : "gold"}`}>
+          <h2>🤫 Dein Geheimnis – kurz</h2>
+          <Bullets items={role.secretShort} />
+          <Fold title="Die ganze Geschichte lesen">
+            <Paras items={role.secret} />
+          </Fold>
+        </div>
+      )}
+      <div className="card">
+        <h3>👋 So stellst du dich vor</h3>
+        <div className="say">
+          <div className="say-line">{role.speech}</div>
+        </div>
+        <Fold title="Was alle über dich wissen">
+          <Paras items={role.publicInfo} />
+        </Fold>
+      </div>
+      <div className="card">
+        <h3>🎄 Kostüm</h3>
+        <p>{role.costume}</p>
+        <p className="muted small">Für alle: euer hässlichster Weihnachtspulli. Es gibt Raclette und Tiramisu.</p>
+      </div>
+      {phase >= 1 && <HostPerks d={d} />}
+      {role.rounds?.filter((r) => r.phase < Math.min(phase, 4)).length > 0 && (
+        <Section icon="⏪" title="Frühere Runden">
+          {role.rounds
+            .filter((r) => r.phase < Math.min(phase, 4))
+            .map((r) => (
+              <Fold key={r.phase} title={r.title}>
+                <p><strong>{r.task}</strong></p>
+                <Lines items={r.say} />
+              </Fold>
+            ))}
+        </Section>
+      )}
+    </>
+  );
+}
+
+function AllEvidence({ d }) {
+  return d.evidence
+    .slice()
+    .reverse()
+    .map((g) => (
+      <Section key={g.phase} icon="🔎" title={d.phases[g.phase].title}>
+        {g.items.map((e, i) => (
+          <Evidence key={i} e={e} />
+        ))}
+      </Section>
+    ));
+}
+
+function Cast({ d }) {
+  return (
+    <>
+      <div className="card red slim">
+        <strong>✝ {d.victim.name}</strong>, {d.victim.age} – {d.victim.teaser}
+        <Fold title="Mehr über das Opfer">
+          <Paras items={d.victim.publicInfo} />
+        </Fold>
+      </div>
+      {(d.cast ?? []).map((c) => (
+        <div key={c.id} className={`fig ${c.id === d.role.id ? "me" : ""}`}>
+          <div className="fig-head">
+            <strong>{c.name}</strong>
+            <span className="fig-by">{c.playedBy}{c.id === d.role.id ? " (du)" : ""}</span>
+          </div>
+          <div className="small">{c.teaser}</div>
+          <Fold title="Was alle wissen">
+            <Paras items={c.publicInfo} />
+          </Fold>
         </div>
       ))}
     </>
   );
 }
 
-function HostJoker({ name }) {
+function Rules({ d }) {
   return (
-    <div className="card gold">
-      <h3>👑 Gastgeberinnen-Privilegien für {name}</h3>
-      <ul className="clean">
-        <li><strong>Der Joker:</strong> Einmal am Abend darfst du laut „EINSPRUCH – ich bin die Gastgeberin!“ rufen. Dann muss eine Person deiner Wahl eine Frage ehrlich beantworten. (Täter*innen dürfen natürlich trotzdem lügen. Rollenspiel bleibt Rollenspiel.)</li>
-        <li><strong>Die Glocke:</strong> Im Host-Bereich kannst du auf allen Handys gleichzeitig Ansagen machen. Missbrauch ist ausdrücklich erwünscht.</li>
-        <li><strong>Hausrecht:</strong> Wer dich beim Vorlesen unterbricht, macht dir das nächste Raclette-Pfännchen.</li>
-      </ul>
-      <a className="btn sm ghost" href="/host">Zum Host-Bereich →</a>
-    </div>
+    <>
+      <Section icon="📋" title="Spielregeln">
+        <Bullets items={d.rules} />
+      </Section>
+      {d.prolog && (
+        <Fold title="📖 Was in der Mordnacht geschah">
+          <Paras items={d.prolog} />
+        </Fold>
+      )}
+    </>
   );
 }
+
+// ---------------------------------------------------------------- Seite
 
 export default function Dossier({ params }) {
   const { token } = use(params);
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
-  const [tab, setTab] = useState("runde");
+  const [tab, setTab] = useState("jetzt");
   const [toast, setToast] = useState("");
   const [voting, setVoting] = useState(false);
   const lastPhase = useRef(null);
@@ -161,7 +355,7 @@ export default function Dossier({ params }) {
       setErr("");
       if (lastPhase.current !== null && j.phase > lastPhase.current) {
         setToast(`Neu freigeschaltet: ${j.phases[j.phase].title}`);
-        setTab("runde");
+        setTab("jetzt");
         window.scrollTo({ top: 0, behavior: "smooth" });
         if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
         setTimeout(() => setToast(""), 5000);
@@ -219,230 +413,66 @@ export default function Dossier({ params }) {
 
   const { role, phase, phases } = d;
   const current = role.rounds?.find((r) => r.phase === phase);
-  const hasEvidence = d.evidence.length > 0;
+  const evCount = d.evidence.reduce((n, g) => n + g.items.length, 0);
+  const nowLabel = phase >= 5 ? "Auflösung" : phase === 4 ? "Abstimmung" : "Jetzt";
 
   const tabs =
     phase === 0
-      ? []
+      ? [["rolle", "Meine Rolle"], ["figuren", "Figuren"], ["regeln", "Regeln"]]
       : [
-          ["runde", phase >= 5 ? "Auflösung" : phase === 4 ? "Abstimmung" : "Aktuelle Runde"],
-          ["geheimnis", "Meine Rolle"],
+          ["jetzt", nowLabel],
+          ["rolle", "Meine Rolle"],
+          ["beweise", `Beweise (${evCount})`],
           ["figuren", "Figuren"],
-          ...(hasEvidence ? [["beweise", "Beweise"]] : []),
-          ["fall", "Der Fall"],
+          ["regeln", "Regeln"],
         ];
+  const active = tabs.some(([id]) => id === tab) ? tab : tabs[0][0];
+  const roundNo = phase >= 1 && phase <= 3 ? `Runde ${phase} von 3 · ` : "";
 
   return (
     <>
-      <div style={{ paddingTop: 8 }}>
-        <div className="kicker">Dossier · gespielt von {d.player.name}</div>
-        <h1 style={{ fontSize: "clamp(2rem, 8vw, 2.8rem)", marginTop: 6 }}>{role.name}</h1>
-        <p className="muted" style={{ marginTop: -4 }}>
-          {role.age} Jahre · {role.teaser}
+      <header className="dhead">
+        <div className="kicker">Du bist</div>
+        <h1 className="dname">{role.name}</h1>
+        <p className="muted small" style={{ margin: 0 }}>
+          {role.age} Jahre · gespielt von <strong>{d.player.name}</strong>
         </p>
         <div className="phasebar">
           {phases.map((p) => (
             <div key={p.id} className={p.id <= phase ? "on" : ""} title={p.short} />
           ))}
         </div>
-        <p className="small muted">Stand: <strong style={{ color: "var(--gold2)" }}>{phases[phase].title}</strong></p>
-      </div>
+        <div className="pill">{roundNo}{phases[phase].short}</div>
+      </header>
 
       {err && <div className="error">{err}</div>}
 
       {phase === 0 && (
-        <>
-          <div className="card">
-            <Paras items={d.teaser} />
-          </div>
-          {d.player.isHost && <HostJoker name={d.player.name} />}
-          <div className="card gold">
-            <h2>Das wissen alle über dich</h2>
-            <Paras items={role.publicInfo} />
-            <Speech text={role.speech} />
-            <p className="muted small">Damit stellst du dich am Abend vor. Gern frei improvisieren!</p>
-          </div>
-          <div className="card">
-            <h2>🎄 Dein Kostüm</h2>
-            <p>{role.costume}</p>
-            <p className="muted small">Für alle gilt: Zieh deinen hässlichsten Weihnachtspulli an. Je schlimmer, desto besser. Und bring Hunger mit – es gibt Raclette und Tiramisu.</p>
-          </div>
-          <h2 style={{ marginTop: 28 }}>Die Figuren</h2>
-          <p className="muted">So lernt ihr euch kennen. Das hier wissen alle – die Geheimnisse kommen am Abend.</p>
-          <Figuren d={d} />
-          <div className="card">
-            <h3>Wie es weitergeht</h3>
-            <p className="muted">
-              Deine Geheimnisse und alles, was du über die Mordnacht weißt, werden am Abend freigeschaltet. Lass diese Seite einfach offen oder öffne sie am Abend wieder – sie aktualisiert sich von selbst.
-            </p>
-          </div>
-        </>
-      )}
-
-      {phase > 0 && (
-        <div className="tabs" role="tablist">
-          {tabs.map(([id, label]) => (
-            <button key={id} role="tab" className={`tab ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
-              {label}
-            </button>
-          ))}
+        <div className="card slim">
+          <strong>Noch ist Einladungsphase.</strong> Hier siehst du deine Rolle und dein Kostüm. Die Geheimnisse und alles, was du sagen sollst, erscheinen am Abend automatisch.
         </div>
       )}
 
-      {phase > 0 && tab === "runde" && (
+      <nav className="tabs" role="tablist">
+        {tabs.map(([id, label]) => (
+          <button key={id} role="tab" className={`tab ${active === id ? "on" : ""}`} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {active === "jetzt" && phase >= 1 && phase <= 3 && current && <NowRound d={d} r={current} />}
+      {active === "jetzt" && phase === 4 && <Vote d={d} castVote={castVote} voting={voting} />}
+      {active === "jetzt" && phase >= 5 && d.solution && <Solution d={d} />}
+      {active === "rolle" && (
         <>
-          {phase <= 3 && current && (
-            <>
-              {d.player.isHost && phase === 1 && <HostJoker name={d.player.name} />}
-              {role.killer && phase === 1 && (
-                <div className="card red">
-                  <h2 style={{ color: "var(--red2)" }}>🔪 Du bist die Mörderin.</h2>
-                  <p>Lies dein Geheimnis unter „Meine Rolle“ besonders gründlich. Du darfst den ganzen Abend lügen.</p>
-                </div>
-              )}
-              <IntroCard d={d} />
-              {phase === 1 && (
-                <div className="card gold">
-                  <h3>Zum Start: Stell dich vor</h3>
-                  <Speech text={role.speech} />
-                  <p className="muted small">Was alle über dich wissen: {role.publicInfo.join(" ")}</p>
-                </div>
-              )}
-              <RoundBlock r={current} />
-              {d.evidence.find((g) => g.phase === phase) && (
-                <EvidenceBlock group={{ ...d.evidence.find((g) => g.phase === phase), title: "Neue Beweise in dieser Runde" }} />
-              )}
-            </>
-          )}
-
-          {phase >= 4 && <IntroCard d={d} />}
-          {phase === 4 && (
-            <div className="card gold">
-              <h2>Wer hat Leopold Engelhardt getötet?</h2>
-              <Script items={role.finalSay} title="Dein Schlussplädoyer (Vorlage)" />
-              <p className="muted">Stimm geheim ab. Du kannst deine Stimme ändern, bis der Host die Auflösung startet.</p>
-              {role.finale && <List items={role.finale} />}
-              <div className="roles" style={{ marginTop: 14 }}>
-                {(d.cast ?? []).map((c) => (
-                  <button key={c.id} disabled={voting} className={`role-opt ${d.myVote === c.id ? "sel" : ""}`} onClick={() => castVote(c.id)}>
-                    <strong>{c.name}</strong>
-                    <span className="meta">gespielt von {c.playedBy}</span>
-                  </button>
-                ))}
-              </div>
-              {d.myVote && <p className="center">✓ Deine Stimme ist gespeichert.</p>}
-            </div>
-          )}
-
-          {phase >= 5 && d.solution && (
-            <>
-              <div className="card red">
-                <div className="kicker" style={{ color: "var(--red2)" }}>Die Auflösung</div>
-                <h2 style={{ color: "var(--text)" }}>{d.solution.headline}</h2>
-                {(() => {
-                  const k = d.cast?.find((c) => c.id === d.solution.killer);
-                  if (!k?.playedBy) return null;
-                  const hostDidIt = k.playedBy.toLowerCase() === d.host.toLowerCase();
-                  return (
-                    <p className="notice">
-                      Gespielt von <strong>{k.playedBy}</strong>.{" "}
-                      {hostDidIt
-                        ? "Die Gastgeberin war’s! Ihr habt den ganzen Abend bei der Mörderin Raclette gegessen. Respekt, Alice."
-                        : `${d.host} ist unschuldig. Diesmal.`}
-                    </p>
-                  );
-                })()}
-                <Paras items={d.solution.story} className="letter" />
-              </div>
-              {d.tally && (
-                <div className="card">
-                  <h3>So habt ihr abgestimmt</h3>
-                  {(d.cast ?? [])
-                    .map((c) => ({ ...c, n: d.tally[c.id] || 0 }))
-                    .sort((a, b) => b.n - a.n)
-                    .map((c) => (
-                      <div key={c.id} style={{ margin: "8px 0" }}>
-                        <div className="row" style={{ justifyContent: "space-between" }}>
-                          <span>{c.name} {c.id === d.solution.killer ? "🔪" : ""}</span>
-                          <span className="muted">{c.n}</span>
-                        </div>
-                        <div className="bar" style={{ width: `${Math.max(2, (c.n / Math.max(1, ...Object.values(d.tally))) * 100)}%`, opacity: c.n ? 1 : 0.2 }} />
-                      </div>
-                    ))}
-                </div>
-              )}
-              <div className="card">
-                <h3>Die Beweiskette</h3>
-                <List items={d.solution.evidence} />
-              </div>
-              <div className="card">
-                <h3>Und die anderen Geheimnisse?</h3>
-                <List items={d.solution.herrings} />
-              </div>
-              <div className="card gold center">
-                <h2>{d.solution.confession}</h2>
-                <Script items={role.confessionSay} title="Dein Geständnis" />
-                {role.finale && <List items={role.finale} />}
-                <p className="muted">Frohe Weihnachten! 🎄</p>
-              </div>
-            </>
-          )}
+          {phase === 0 && <HostPerks d={d} />}
+          <MyRole d={d} />
         </>
       )}
-
-      {phase > 0 && tab === "geheimnis" && (
-        <>
-          {d.player.isHost && <HostJoker name={d.player.name} />}
-          <div className={`card ${role.killer ? "red" : "gold"}`}>
-            <h2>Dein Geheimnis</h2>
-            <Paras items={role.secret} />
-          </div>
-          <div className="card">
-            <h3>Das wissen alle über dich</h3>
-            <Paras items={role.publicInfo} />
-            <p className="muted small"><strong>Kostüm:</strong> {role.costume}</p>
-          </div>
-          {role.rounds
-            .slice()
-            .reverse()
-            .map((r) => (
-              <RoundBlock key={r.phase} r={r} />
-            ))}
-        </>
-      )}
-
-      {phase > 0 && tab === "figuren" && <Figuren d={d} />}
-
-      {phase > 0 && tab === "beweise" &&
-        d.evidence.slice().reverse().map((g) => <EvidenceBlock key={g.phase} group={g} />)}
-
-      {phase > 0 && tab === "fall" && (
-        <>
-          <div className="card">
-            <h2>Was geschah</h2>
-            <Paras items={d.prolog} />
-          </div>
-          {d.cast && (
-            <div className="card">
-              <h3>Wer sitzt am Tisch</h3>
-              <table className="cast">
-                <tbody>
-                  {d.cast.map((c) => (
-                    <tr key={c.id}>
-                      <td>{c.name}</td>
-                      <td className="muted">{c.playedBy}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="card">
-            <h3>Spielregeln</h3>
-            <List items={d.rules} />
-          </div>
-        </>
-      )}
+      {active === "beweise" && <AllEvidence d={d} />}
+      {active === "figuren" && <Cast d={d} />}
+      {active === "regeln" && <Rules d={d} />}
 
       {toast && <div className="toast">{toast}</div>}
       {bell && (
