@@ -188,3 +188,8 @@ details > summary::-webkit-details-marker { display: none; }
 .fig-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .fig-head strong { font-family: var(--serif); font-size: 1.08rem; }
 .fig-by { color: var(--gold2); font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.must { border: 1px solid rgba(214,69,69,.55); background: rgba(214,69,69,.09); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.must-label, .idea-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin-bottom: 4px; }
+.must-label { color: #ff8b8b; }
+.idea { border-left: 3px solid var(--gold); background: rgba(216,178,106,.07); padding: 10px 12px; border-radius: 0 10px 10px 0; margin: 8px 0; }
+.idea-label { color: var(--gold); }

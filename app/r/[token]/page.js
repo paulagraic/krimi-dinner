@@ -45,6 +45,47 @@ function Lines({ items }) {
   ));
 }
 
+function Improv({ im, say, styleOf }) {
+  return (
+    <>
+      {im?.must?.length > 0 && (
+        <div className="must">
+          <div className="must-label">❗ Muss raus (in deinen Worten)</div>
+          <Bullets items={im.must} />
+        </div>
+      )}
+      {im?.push?.length > 0 && (
+        <div className="idea">
+          <div className="idea-label">💡 Ideen zum Improvisieren</div>
+          <Bullets items={im.push} />
+        </div>
+      )}
+      {im?.dodge?.length > 0 && (
+        <div className="idea">
+          <div className="idea-label">🛡️ Wenn man dich angreift</div>
+          <Bullets items={im.dodge} />
+        </div>
+      )}
+      {say?.length > 0 && (
+        <Fold title="📝 Beispielsätze (falls dir nichts einfällt)">
+          <Lines items={say} />
+        </Fold>
+      )}
+    </>
+  );
+}
+
+function StyleCard({ style }) {
+  if (!style) return null;
+  return (
+    <div className="idea">
+      <div className="idea-label">🎭 So spielst du die Figur</div>
+      <p style={{ margin: "4px 0 6px" }}>{style.vibe}</p>
+      <Bullets items={style.gags} />
+    </div>
+  );
+}
+
 function Fold({ title, children, open = false }) {
   return (
     <details className="fold" open={open}>
@@ -103,11 +144,15 @@ function NowRound({ d, r }) {
       )}
 
       {phase === 1 && (
-        <Section icon="👋" title="Zuerst: Stell dich vor">
-          <div className="say">
-            <div className="say-cue">Sag das in der Vorstellungsrunde</div>
-            <div className="say-line">{role.speech}</div>
+        <Section icon="👋" title="Zuerst: Stell dich vor (ca. 1 Minute)">
+          <div className="idea">
+            <div className="idea-label">Diese Punkte, in deinen Worten</div>
+            <Bullets items={role.speechPoints} />
           </div>
+          <StyleCard style={role.style} />
+          <Fold title="📝 Beispiel-Vorstellung">
+            <div className="say"><div className="say-line">{role.speech}</div></div>
+          </Fold>
         </Section>
       )}
 
@@ -121,8 +166,8 @@ function NowRound({ d, r }) {
         )}
       </div>
 
-      <Section icon="🗣️" title="Das sagst du">
-        <Lines items={r.say} />
+      <Section icon="🗣️" title="Dein Spickzettel">
+        <Improv im={r.improv} say={r.say} />
       </Section>
 
       {r.ask?.length > 0 && (
@@ -165,8 +210,12 @@ function Vote({ d, castVote, voting }) {
         <div className="task-text">Halte dein Schlussplädoyer (ca. 1 Minute). Dann stimm geheim ab: Wer war es?</div>
       </div>
       <Section icon="🗣️" title="Dein Plädoyer">
-        <Lines items={role.finalSay} />
-        {role.finale && <Bullets items={role.finale} />}
+        <div className="idea">
+          <div className="idea-label">Aufbau (1 Minute, frei gesprochen)</div>
+          <Bullets items={["Wen verdächtigst du?", "Welche 2–3 Beweise sprechen dafür?", "Warum waren es die anderen nicht?", "Großer Schlusssatz: „Ich klage an: …“"]} />
+        </div>
+        <Improv im={role.finalImprov} say={role.finalSay} />
+        {role.finale && <Fold title="Deine Notizen zum Fall"><Bullets items={role.finale} /></Fold>}
       </Section>
       <Section icon="🗳️" title="Deine Stimme">
         <div className="roles">
@@ -204,7 +253,7 @@ function Solution({ d }) {
       </div>
       {d.role.confessionSay?.length > 0 && (
         <Section icon="🎤" title="Dein Geständnis – jetzt aufstehen">
-          <Lines items={d.role.confessionSay} />
+          <Improv im={d.role.confessionImprov} say={d.role.confessionSay} />
         </Section>
       )}
       {d.tally && (
@@ -252,9 +301,11 @@ function MyRole({ d }) {
       )}
       <div className="card">
         <h3>👋 So stellst du dich vor</h3>
-        <div className="say">
-          <div className="say-line">{role.speech}</div>
-        </div>
+        <Bullets items={role.speechPoints} />
+        <StyleCard style={role.style} />
+        <Fold title="📝 Beispiel-Vorstellung">
+          <div className="say"><div className="say-line">{role.speech}</div></div>
+        </Fold>
         <Fold title="Was alle über dich wissen">
           <Paras items={role.publicInfo} />
         </Fold>
@@ -272,7 +323,7 @@ function MyRole({ d }) {
             .map((r) => (
               <Fold key={r.phase} title={r.title}>
                 <p><strong>{r.task}</strong></p>
-                <Lines items={r.say} />
+                <Improv im={r.improv} say={r.say} />
               </Fold>
             ))}
         </Section>
@@ -324,6 +375,9 @@ function Rules({ d }) {
     <>
       <Section icon="📋" title="Spielregeln">
         <Bullets items={d.rules} />
+      </Section>
+      <Section icon="🎭" title="Improvisieren – so geht’s">
+        <Bullets items={d.improRules} />
       </Section>
       {d.prolog && (
         <Fold title="📖 Was in der Mordnacht geschah">
