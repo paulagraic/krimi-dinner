@@ -72,6 +72,15 @@ export default function Home() {
         )}
       </div>
 
+      {data?.prolog && (
+        <div className="card">
+          <h2>📖 Die Geschichte</h2>
+          {data.prolog.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+      )}
+
       {existing && (
         <div className="card gold">
           <p>
