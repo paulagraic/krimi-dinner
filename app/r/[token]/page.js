@@ -139,7 +139,7 @@ function NowRound({ d, r }) {
     <>
       {role.killer && (
         <div className="card red slim">
-          <strong>🔪 Du bist die Täterin.</strong> Du darfst immer lügen – auch wenn hier „zugeben“ steht.
+          <strong>🔪 Du bist {role.gender === "m" ? "der Täter" : "die Täterin"}.</strong> Du darfst immer lügen.
         </div>
       )}
 
