@@ -151,7 +151,7 @@ export default function Host() {
               <li>0 · Einladung: Gäste sehen nur Rolle + Kostüm. Ideal, um den Link schon vorab zu verschicken.</li>
               <li>1 · Aperitif: Geheimnisse + erste Beweise. Vorstellungsrunde, dann Alibis.</li>
               <li>2 · Raclette: Neue Erinnerungen und Funde – die Masken fallen. Perfekt, während die Pfännchen brutzeln.</li>
-              <li>3 · Tiramisu: Türchen 24 und das Diktiergerät. Max legt den Brief auf den Tisch, jemand liest ihn laut vor.</li>
+              <li>3 · Tiramisu: Türchen 24 und das Diktiergerät. Benni legt den Brief auf den Tisch, jemand liest ihn laut vor.</li>
               <li>4 · Anklage: Alle stimmen geheim am Handy ab. Gern vorher eine Runde laut beschuldigen.</li>
               <li>5 · Auflösung: Erscheint auf allen Handys – lest sie gemeinsam.</li>
             </ul>
@@ -277,7 +277,7 @@ export default function Host() {
           </div>
         </div>
         <p className="muted small">
-          Die Rollen sind zufällig, aber fest zugelost. Jeder Link zeigt immer dieselbe Rolle. Tante Hildegard spielt bei 7 Leuten nicht mit, ihre Hinweise kommen als Beweismittel.
+          Die Rollen sind zufällig, aber fest zugelost. Jeder Link zeigt immer dieselbe Rolle. Tante Gertrud spielt bei 7 Leuten nicht mit, ihre Hinweise kommen als Beweismittel.
         </p>
         {s.missing.length > 0 && (
           <p className="small">⏳ Haben ihr Dossier noch nicht geöffnet: <strong>{s.missing.join(", ")}</strong></p>
