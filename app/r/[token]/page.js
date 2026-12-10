@@ -317,9 +317,9 @@ function MyRole({ d }) {
         </Fold>
       </div>
       <div className="card">
-        <h3>🎄 Kostüm</h3>
+        <h3>✨ Dein Look</h3>
         <p>{role.costume}</p>
-        <p className="muted small">Dresscode für alle: Komm als deine Figur. Es gibt Raclette und Tiramisu.</p>
+        <p className="muted small">Dresscode für alle: schick – es ist die Weihnachtsfeier der Villa Avenarius. Dazu ein, zwei Accessoires deiner Figur.</p>
       </div>
       {phase >= 1 && <HostPerks d={d} />}
       {role.rounds?.filter((r) => r.phase < Math.min(phase, 4)).length > 0 && (
