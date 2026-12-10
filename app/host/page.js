@@ -186,6 +186,12 @@ export default function Host() {
           <div className="card gold">
             <div className="kicker">Jetzt vorlesen · {s.phases[s.phase].short}</div>
             <h2>📜 Deine Einleitung</h2>
+            {cur.recap?.length > 0 && (
+              <div className="card slim" style={{ margin: "10px 0" }}>
+                <strong>🧾 Was wir bisher wissen – zuerst vorlesen</strong>
+                <ul className="clean">{cur.recap.map((t, i) => <li key={i}>{t}</li>)}</ul>
+              </div>
+            )}
             <div className="letter">{cur.read.map((t, i) => <p key={i}>{t}</p>)}</div>
             <p className="section-label ask">🎬 Regie – danach</p>
             <ul className="clean">{cur.regie.map((t, i) => <li key={i}>{t}</li>)}</ul>

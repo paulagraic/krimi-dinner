@@ -112,6 +112,12 @@ function IntroFold({ d }) {
   const label = d.player.isHost ? "📜 Deine Einleitung zum Vorlesen" : `📜 Das liest ${d.host} vor`;
   return (
     <Fold title={label} open={d.player.isHost}>
+      {d.recap?.length > 0 && (
+        <>
+          <p><strong>🧾 Was wir bisher wissen</strong></p>
+          <Bullets items={d.recap} />
+        </>
+      )}
       <Paras items={d.intro} className="letter" />
     </Fold>
   );
@@ -313,7 +319,7 @@ function MyRole({ d }) {
       <div className="card">
         <h3>🎄 Kostüm</h3>
         <p>{role.costume}</p>
-        <p className="muted small">Für alle: euer hässlichster Weihnachtspulli. Es gibt Raclette und Tiramisu.</p>
+        <p className="muted small">Dresscode für alle: Komm als deine Figur. Es gibt Raclette und Tiramisu.</p>
       </div>
       {phase >= 1 && <HostPerks d={d} />}
       {role.rounds?.filter((r) => r.phase < Math.min(phase, 4)).length > 0 && (

@@ -10,7 +10,7 @@ import { hasDb } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 async function state() {
-  const [phase, count, players, votes, bell] = await Promise.all([getPhase(), getPlayerCount(), listPlayers(), getVotes(), getBell()]);
+  const [phase, count, players, votes, bell, killer] = await Promise.all([getPhase(), getPlayerCount(), listPlayers(), getVotes(), getBell(), getKiller()]);
   const active = activeRoleIds(count);
   const roles = ROLES.filter((r) => active.includes(r.id)).map((r) => ({
     ...publicRoleCard(r),
@@ -28,8 +28,8 @@ async function state() {
     votesCast: Object.keys(votes).length,
     tally: phase >= 5 ? tally : null,
     hasDb, usingDefaultPin, victim: VICTIM,
-    intros: [1, 2, 3, 4, 5].map((p) => roundIntro(p, names)),
-    solution: phase >= 5 ? solutionFor(await getKiller()) : null, bell, host: HOST, bellPresets: BELL_PRESETS,
+    intros: [1, 2, 3, 4, 5].filter((p) => p <= Math.max(1, phase)).map((p) => roundIntro(p, killer, names)),
+    solution: phase >= 5 ? solutionFor(killer) : null, bell, host: HOST, bellPresets: BELL_PRESETS,
     missing: players.filter((p) => !p.joined).map((p) => p.name),
   };
 }
