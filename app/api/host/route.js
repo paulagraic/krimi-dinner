@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { ROLES, PHASES, activeRoleIds, publicRoleCard, VICTIM, SOLUTION, roundIntro, shortName } from "@/lib/story";
+import { ROLES, PHASES, activeRoleIds, publicRoleCard, VICTIM, solutionFor, roundIntro, shortName } from "@/lib/story";
 import {
   checkPin, usingDefaultPin, getPhase, setPhase, getPlayerCount,
-  listPlayers, unlockPlayer, resetGame, getVotes, ringBell, getBell,
+  listPlayers, unlockPlayer, resetGame, getVotes, ringBell, getBell, getKiller,
 } from "@/lib/game";
 import { PLAYERS, HOST, BELL_PRESETS } from "@/lib/config";
 import { hasDb } from "@/lib/store";
@@ -29,7 +29,7 @@ async function state() {
     tally: phase >= 5 ? tally : null,
     hasDb, usingDefaultPin, victim: VICTIM,
     intros: [1, 2, 3, 4, 5].map((p) => roundIntro(p, names)),
-    solution: phase >= 5 ? SOLUTION : null, bell, host: HOST, bellPresets: BELL_PRESETS,
+    solution: phase >= 5 ? solutionFor(await getKiller()) : null, bell, host: HOST, bellPresets: BELL_PRESETS,
     missing: players.filter((p) => !p.joined).map((p) => p.name),
   };
 }
