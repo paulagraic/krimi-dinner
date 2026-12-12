@@ -283,7 +283,7 @@ export default function Host() {
           </div>
         </div>
         <p className="muted small">
-          Die Rollen sind zufällig, aber fest zugelost. Jeder Link zeigt immer dieselbe Rolle. Tante Gertrud spielt bei 7 Leuten nicht mit, ihre Hinweise kommen als Beweismittel.
+          Die Rollen sind zufällig, aber fest zugelost. Jeder Link zeigt immer dieselbe Rolle. Die Rollen werden passend zum Geschlecht verteilt. Tante Gertrud und Butler Wilhelm sind keine Spielfiguren, ihre Hinweise kommen als Beweismittel.
         </p>
         {s.missing.length > 0 && (
           <p className="small">⏳ Haben ihr Dossier noch nicht geöffnet: <strong>{s.missing.join(", ")}</strong></p>
