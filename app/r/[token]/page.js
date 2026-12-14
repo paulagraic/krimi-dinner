@@ -252,7 +252,7 @@ function Solution({ d }) {
         {k?.playedBy && (
           <p className="notice">
             Gespielt von <strong>{k.playedBy}</strong>.{" "}
-            {hostDidIt ? "Die Gastgeberin war’s! Ihr habt den ganzen Abend bei der Mörderin Raclette gegessen. Respekt, Alice." : `${d.host} ist unschuldig. Diesmal.`}
+            {hostDidIt ? "Die Gastgeberin war’s! Ihr habt den ganzen Abend bei der Mörderin gegessen. Respekt, Alice." : `${d.host} ist unschuldig. Diesmal.`}
           </p>
         )}
         <Paras items={s.story} className="letter" />
