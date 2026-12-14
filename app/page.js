@@ -10,7 +10,6 @@ export default function Home() {
   const [picked, setPicked] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [existing, setExisting] = useState(null);
 
   async function load() {
     const r = await fetch("/api/roles", { cache: "no-store" });
@@ -19,13 +18,6 @@ export default function Home() {
 
   useEffect(() => {
     load();
-    try {
-      const t = localStorage.getItem(LS);
-      if (t)
-        fetch(`/api/me?t=${encodeURIComponent(t)}`, { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d) => d && setExisting({ token: t, name: d.player.name, role: d.role.name }));
-    } catch {}
   }, []);
 
   async function draw() {
@@ -81,18 +73,9 @@ export default function Home() {
         </div>
       )}
 
-      {existing && (
-        <div className="card gold">
-          <p>
-            Willkommen zurück, <strong>{existing.name}</strong>. Du spielst <strong>{existing.role}</strong>.
-          </p>
-          <a className="btn block" href={`/r/${existing.token}`}>Zu meinem Dossier</a>
-        </div>
-      )}
-
       {data && (
         <div className="card">
-          <h2>{existing ? "Anderer Name?" : "Wer bist du?"}</h2>
+          <h2>Wer bist du?</h2>
           <p className="muted">Tipp auf deinen Namen. Die Rollen sind schon ausgelost – du kannst jederzeit wieder auf deinen Namen tippen und landest in deinem Dossier.</p>
           <div className="roles">
             {data.guests.map((g) => (
