@@ -90,23 +90,23 @@ export default function Home() {
         </div>
       )}
 
-      {data && !existing && (
+      {data && (
         <div className="card">
-          <h2>Wer bist du?</h2>
-          <p className="muted">Tipp auf deinen Namen. Deine Rolle wird zufällig gezogen – ob Täter*in oder nicht, entscheidet das Schicksal.</p>
+          <h2>{existing ? "Anderer Name?" : "Wer bist du?"}</h2>
+          <p className="muted">Tipp auf deinen Namen. Die Rollen sind schon ausgelost – du kannst jederzeit wieder auf deinen Namen tippen und landest in deinem Dossier.</p>
           <div className="roles">
             {data.guests.map((g) => (
               <button
                 key={g.name}
                 type="button"
-                disabled={g.joined || busy}
+                disabled={busy}
                 className={`role-opt ${picked === g.name ? "sel" : ""}`}
                 onClick={() => setPicked(g.name)}
               >
                 <strong>
                   {g.name} {g.name === data.host ? "👑" : ""}
                 </strong>
-                <span className="meta">{g.joined ? "hat schon eine Rolle" : g.name === data.host ? "Gastgeberin" : "noch keine Rolle"}</span>
+                <span className="meta">{g.joined ? "Dossier öffnen" : g.name === data.host ? "Gastgeberin" : "Rolle aufdecken"}</span>
               </button>
             ))}
           </div>
@@ -118,7 +118,7 @@ export default function Home() {
                 Du bist wirklich <strong>{picked}</strong>? Geschummelt wird erst im Spiel.
               </p>
               <button className="btn block" onClick={draw} disabled={busy}>
-                {busy ? "Die Lose werden gemischt…" : "🎲 Rolle ziehen"}
+                {busy ? "Einen Moment…" : data.guests.find((g) => g.name === picked)?.joined ? "📂 Zu meinem Dossier" : "🎲 Rolle aufdecken"}
               </button>
             </>
           )}
